@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师控制台 - 多媒体教室管理系统</title>
+    <link rel="stylesheet" href="css/teacher-console.css">
+    <link rel="stylesheet" href="css/classroom-tools.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background: #e8f5e8;
+            color: #27ae60;
+        }
+
+        .status-offline {
+            background: #ffeaea;
+            color: #e74c3c;
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 80px);
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .grid-container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .grid-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .grid-stats {
+            display: flex;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 8px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            min-width: 80px;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 2px;
+        }
+
+        .classroom-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 8px;
+            height: 500px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .grid-cell {
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 70px;
+        }
+
+        .grid-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .grid-cell.online {
+            background: linear-gradient(135deg, #a8e6cf, #88d8a3);
+            border-color: #27ae60;
+            color: #1e8449;
+        }
+
+        .grid-cell.offline {
+            background: #f8f9fa;
+            border-color: #dee2e6;
+            color: #6c757d;
+        }
+
+        .grid-cell.busy {
+            background: linear-gradient(135deg, #ffd93d, #ff6b6b);
+            border-color: #f39c12;
+            color: #d35400;
+        }
+
+        .grid-cell.transferring {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            border-color: #3498db;
+            color: #2980b9;
+        }
+
+        .grid-cell.selected {
+            border-color: #e74c3c;
+            border-width: 3px;
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+        }
+
+        .grid-cell.teacher-position {
+            background: linear-gradient(135deg, #fd79a8, #fdcb6e);
+            border-color: #e84393;
+            color: #2d3436;
+        }
+
+        .client-name {
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        .client-ip {
+            font-size: 9px;
+            opacity: 0.8;
+        }
+
+        .client-status-icon {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-icon.online {
+            background: #27ae60;
+        }
+
+        .status-icon.offline {
+            background: #95a5a6;
+        }
+
+        .status-icon.busy {
+            background: #f39c12;
+        }
+
+        .status-icon.transferring {
+            background: #3498db;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .control-panel {
+            width: 350px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .control-buttons.single-column {
+            grid-template-columns: 1fr;
+        }
+
+        .control-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+        }
+
+        .message-section {
+            margin-bottom: 20px;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .selected-clients {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .selected-clients h4 {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
+
+        .selected-client-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 8px;
+            background: white;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            font-size: 11px;
+        }
+
+        .remove-client {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 2px 6px;
+            cursor: pointer;
+            font-size: 10px;
+        }
+
+        .operation-status {
+            background: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-transfer-section {
+            border-top: 1px solid #ecf0f1;
+            padding-top: 15px;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 8px;
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+
+        .file-input:hover {
+            border-color: #3498db;
+            background: #f8f9fa;
+        }
+
+        .transfer-progress {
+            background: #ecf0f1;
+            border-radius: 10px;
+            height: 6px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>教师控制台</h1>
+        <div class="header-info">
+            <span id="current-time"></span>
+            <span class="status-badge status-online" id="connection-status">已连接</span>
+            <span id="teacher-name">教师: 张老师</span>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="grid-container">
+            <div class="grid-header">
+                <h2>教室网格监控</h2>
+                <div class="grid-stats">
+                    <div class="stat-item">
+                        <div class="stat-number" id="total-clients">0</div>
+                        <div class="stat-label">总数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="online-clients">0</div>
+                        <div class="stat-label">在线</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="offline-clients">0</div>
+                        <div class="stat-label">离线</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="selected-count">0</div>
+                        <div class="stat-label">已选</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="classroom-grid" id="classroom-grid">
+                <!-- 网格将通过JavaScript动态生成 -->
+            </div>
+
+            <div class="grid-controls">
+                <button class="control-btn btn-primary" onclick="selectAllClients()">全选</button>
+                <button class="control-btn btn-primary" onclick="clearSelection()">清空选择</button>
+                <button class="control-btn btn-primary" onclick="selectOnlineClients()">选择在线</button>
+                <button class="control-btn btn-primary" onclick="refreshGrid()">刷新网格</button>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="control-section">
+                <h3>客户机控制</h3>
+                <div class="control-buttons">
+                    <button class="control-btn btn-warning lock-screen-btn">锁定屏幕</button>
+                    <button class="control-btn btn-success unlock-screen-btn">解锁屏幕</button>
+                    <button class="control-btn btn-primary restart-btn">重启客户机</button>
+                    <button class="control-btn btn-danger shutdown-btn">关闭客户机</button>
+                </div>
+                <div class="control-buttons">
+                    <button class="control-btn btn-primary take-screenshot-btn">截取屏幕</button>
+                    <button class="control-btn btn-primary remote-control-btn">远程控制</button>
+                    <button class="control-btn btn-primary monitor-screen-btn">屏幕监控</button>
+                    <button class="control-btn btn-primary send-message-btn">发送消息</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>快速消息</h3>
+                <div class="control-buttons single-column">
+                    <button class="control-btn btn-primary" onclick="sendQuickMessage('请注意听讲')">请注意听讲</button>
+                    <button class="control-btn btn-warning" onclick="sendQuickMessage('请保持安静')">请保持安静</button>
+                    <button class="control-btn btn-success" onclick="sendQuickMessage('课间休息')">课间休息</button>
+                    <button class="control-btn btn-danger" onclick="sendQuickMessage('下课')">下课</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>已选择的客户机</h3>
+                <div class="selected-clients" id="selected-clients">
+                    <h4>当前选择: <span id="selected-count-text">0</span> 台</h4>
+                    <div id="selected-clients-list">
+                        <!-- 选中的客户机列表 -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section file-transfer-section">
+                <h3>文件分发</h3>
+                <div class="file-input" onclick="document.getElementById('file-upload').click()">
+                    <input type="file" id="file-upload" style="display: none;" multiple onchange="handleFileSelect(event)">
+                    点击选择文件或拖拽文件到此处
+                </div>
+                <div id="selected-files"></div>
+                <button class="control-btn btn-success" onclick="distributeFiles()" style="width: 100%;">分发文件</button>
+                <div class="transfer-progress" id="transfer-progress" style="display: none;">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <div id="transfer-status"></div>
+            </div>
+
+            <div class="operation-status" id="operation-status" style="display: none;">
+                <div class="loading"></div>
+                <span id="status-text">正在执行操作...</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/file-transfer.js"></script>
+    <script src="js/classroom-tools.js"></script>
+    <script src="js/teacher-console.js"></script>
+</body>
+</html>

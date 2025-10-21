@@ -1,0 +1,14 @@
+# FTP教室系统Python启动器依赖
+# 这些是可选依赖，simple_startup.py只使用标准库
+
+# 用于HTTP请求检查（startup.py使用）
+requests>=2.25.0
+
+# 用于更好的路径处理（Python 3.4+已内置pathlib）
+# pathlib2>=2.3.0  # 仅Python < 3.4需要
+
+# 用于彩色输出（可选）
+# colorama>=0.4.0
+
+# 用于进度条显示（可选）
+# tqdm>=4.60.0

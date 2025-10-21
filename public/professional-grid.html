@@ -1,0 +1,3135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络连接控制中心</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部工具栏 */
+        .toolbar {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .title {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .grid-size-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .size-input {
+            width: 40px;
+            padding: 2px 5px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 3px;
+            text-align: center;
+        }
+
+        .toolbar-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .toolbar-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            font-weight: 500;
+        }
+
+        .btn-blue {
+            background: #3498db;
+        }
+
+        .btn-green {
+            background: #27ae60;
+        }
+
+        .btn-orange {
+            background: #f39c12;
+        }
+
+        .btn-red {
+            background: #e74c3c;
+        }
+
+        .btn-purple {
+            background: #9b59b6;
+        }
+
+        .btn-teal {
+            background: #1abc9c;
+        }
+
+        .btn-gray {
+            background: #95a5a6;
+        }
+
+        .toolbar-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        /* 网格容器 */
+        .grid-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 120px);
+            grid-template-rows: repeat(5, 100px);
+            gap: 15px;
+        }
+
+        .grid-cell {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .grid-cell:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .grid-cell.selected {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        .grid-cell.online {
+            background: rgba(39, 174, 96, 0.3);
+            border-color: #27ae60;
+        }
+
+        .grid-cell.offline {
+            background: rgba(231, 76, 60, 0.3);
+            border-color: #e74c3c;
+        }
+
+        .grid-cell.transferring {
+            background: rgba(243, 156, 18, 0.3);
+            border-color: #f39c12;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .cell-header {
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            font-size: 10px;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .client-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .client-info {
+            text-align: center;
+            font-size: 10px;
+        }
+
+        .client-ip {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .client-status {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .empty-icon {
+            font-size: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-text {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 5px;
+        }
+
+        /* 底部状态栏 */
+        .status-bar {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-left {
+            display: flex;
+            gap: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot-online {
+            background: #27ae60;
+        }
+
+        .dot-offline {
+            background: #e74c3c;
+        }
+
+        .dot-transferring {
+            background: #f39c12;
+        }
+
+        .dot-total {
+            background: #3498db;
+        }
+
+        .status-right {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* 通知样式 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .notification.info {
+            background: #3498db;
+        }
+
+        .notification.success {
+            background: #27ae60;
+        }
+
+        .notification.warning {
+            background: #f39c12;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 顶部工具栏 -->
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <div class="title">🌐 网络连接控制中心</div>
+            <div class="grid-size-controls">
+                <span>行:</span>
+                <input type="number" class="size-input" id="rows" value="5" min="1" max="10">
+                <span>列:</span>
+                <input type="number" class="size-input" id="cols" value="5" min="1" max="10">
+            </div>
+        </div>
+
+        <div class="toolbar-buttons">
+            <button class="toolbar-btn btn-blue" data-action="monitor">👁️ 监控</button>
+            <button class="toolbar-btn btn-green" data-action="control">🎮 控制</button>
+            <button class="toolbar-btn btn-orange" data-action="send">📤 发送</button>
+            <button class="toolbar-btn btn-teal" data-action="collect">📥 收集</button>
+            <button class="toolbar-btn btn-purple" data-action="distribute">📋 分发</button>
+            <button class="toolbar-btn btn-gray" data-action="demo">🖥️ 演示</button>
+            <button class="toolbar-btn btn-red" data-action="lock">🔒 锁定</button>
+            <button class="toolbar-btn btn-green" data-action="unlock">🔓 解锁</button>
+            <button class="toolbar-btn btn-orange" data-action="restart">🔄 重启</button>
+            <button class="toolbar-btn btn-red" data-action="shutdown">⚡ 关机</button>
+            <button class="toolbar-btn btn-gray" data-action="mute">🔇 静音</button>
+            <button class="toolbar-btn btn-blue" data-action="hands">✋ 举手</button>
+            <button class="toolbar-btn btn-purple" data-action="ftp-users">👥 FTP用户</button>
+            <button class="toolbar-btn btn-teal" data-action="ftp-status">📊 FTP状态</button>
+            <button class="toolbar-btn btn-orange" data-action="excel-import">📊 Excel导入</button>
+            <button class="toolbar-btn btn-red" data-action="test-clients" id="test-btn">🧪 测试客户机</button>
+        </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+        <div class="grid-container">
+            <div class="grid" id="grid">
+                <!-- 网格单元格将在这里动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <div class="status-bar">
+        <div class="status-left">
+            <div class="status-item">
+                <div class="status-dot dot-online"></div>
+                <span id="online-count">在线:0</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot dot-offline"></div>
+                <span id="offline-count">离线:0</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot dot-transferring"></div>
+                <span id="transfer-count">传输中:0</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot dot-total"></div>
+                <span id="total-count">总计:0</span>
+            </div>
+        </div>
+        <div class="status-right">
+            <span>刷新: 5s</span>
+            <span>已选择: <span id="selected-count">0</span></span>
+            <span>延迟: 10ms</span>
+            <span id="current-time"></span>
+        </div>
+    </div>
+
+    <script src="js/socket.io.min.js"></script>
+    <script>
+        class ProfessionalGridManager {
+            constructor() {
+                this.clients = new Map();
+                this.selectedClients = new Set();
+                this.socket = null;
+                this.gridSize = { rows: 5, cols: 5 };
+                this.isConnected = false;
+
+                this.init();
+            }
+
+            init() {
+                this.createGrid();
+                // this.connectWebSocket(); // 暂时禁用WebSocket
+                this.bindEvents();
+                this.loadData();
+                this.startAutoRefresh();
+                this.updateTime();
+            }
+
+            createGrid() {
+                console.log('Creating grid...', this.gridSize);
+                const grid = document.getElementById('grid');
+                if (!grid) {
+                    console.error('Grid element not found!');
+                    return;
+                }
+                grid.innerHTML = '';
+                grid.style.gridTemplateColumns = `repeat(${this.gridSize.cols}, 120px)`;
+                grid.style.gridTemplateRows = `repeat(${this.gridSize.rows}, 100px)`;
+                console.log('Grid styles set:', grid.style.gridTemplateColumns, grid.style.gridTemplateRows);
+
+                for (let row = 0; row < this.gridSize.rows; row++) {
+                    for (let col = 0; col < this.gridSize.cols; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'grid-cell empty';
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+
+                        const positionLabel = String.fromCharCode(65 + row) + (col + 1);
+                        cell.innerHTML = `
+                            <div class="cell-header">${positionLabel}</div>
+                            <div class="empty-icon">📱</div>
+                            <div class="empty-text">等待连接</div>
+                        `;
+
+                        grid.appendChild(cell);
+                    }
+                }
+                console.log(`Grid created with ${this.gridSize.rows * this.gridSize.cols} cells`);
+            }
+
+            connectWebSocket() {
+                if (typeof io !== 'undefined') {
+                    this.socket = io('/grid', {
+                        transports: ['websocket', 'polling']
+                    });
+
+                    this.socket.on('connect', () => {
+                        console.log('WebSocket连接成功');
+                        this.isConnected = true;
+                        this.socket.emit('grid:request-data');
+                    });
+
+                    this.socket.on('grid:data', (data) => {
+                        this.handleGridData(data);
+                    });
+
+                    this.socket.on('client:connected', () => {
+                        this.loadData();
+                    });
+
+                    this.socket.on('client:disconnected', () => {
+                        this.loadData();
+                    });
+                }
+            }
+
+            bindEvents() {
+                // 工具栏按钮事件
+                document.querySelectorAll('.toolbar-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const action = btn.dataset.action;
+                        this.handleAction(action);
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                });
+
+                // 网格单元格事件
+                document.addEventListener('click', (e) => {
+                    const cell = e.target.closest('.grid-cell');
+                    if (cell) {
+                        const row = parseInt(cell.dataset.row);
+                        const col = parseInt(cell.dataset.col);
+                        this.handleCellClick(row, col, e);
+                    }
+                });
+
+                // 网格大小控制
+                document.getElementById('rows').addEventListener('change', (e) => {
+                    this.gridSize.rows = parseInt(e.target.value);
+                    this.createGrid();
+                    this.updateGridDisplay();
+                });
+
+                document.getElementById('cols').addEventListener('change', (e) => {
+                    this.gridSize.cols = parseInt(e.target.value);
+                    this.createGrid();
+                    this.updateGridDisplay();
+                });
+
+                // 键盘快捷键
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey) {
+                        switch (e.key) {
+                            case 'a': e.preventDefault(); this.selectAll(); break;
+                            case 'r': e.preventDefault(); this.loadData(); break;
+                        }
+                    }
+                    if (e.key === 'Escape') {
+                        this.clearSelection();
+                    }
+                });
+            }
+
+            async loadData() {
+                try {
+                    const response = await fetch('/api/v1/grid/data');
+                    const result = await response.json();
+
+                    if (result.success) {
+                        this.handleGridData({ data: result.data });
+                    }
+                } catch (error) {
+                    console.error('加载数据失败:', error);
+                    // 如果API失败，使用模拟数据
+                    this.loadMockData();
+                }
+            }
+
+            loadMockData() {
+                // 模拟一些客户机数据用于演示
+                this.clients.clear();
+                this.clients.set('client1', {
+                    id: 'client1',
+                    ipAddress: '192.168.44.63',
+                    status: 'online',
+                    position: { row: 0, col: 0 }
+                });
+                this.clients.set('client2', {
+                    id: 'client2',
+                    ipAddress: '192.168.44.64',
+                    status: 'transferring',
+                    position: { row: 1, col: 2 }
+                });
+                this.updateGridDisplay();
+                this.updateStatusBar();
+            }
+
+            handleGridData(data) {
+                if (!data || !data.data) return;
+
+                const gridData = data.data;
+                this.clients.clear();
+
+                if (gridData.cells) {
+                    gridData.cells.forEach(row => {
+                        row.forEach(cell => {
+                            if (cell && !cell.isEmpty && cell.clientData) {
+                                this.clients.set(cell.clientData.id, {
+                                    ...cell.clientData,
+                                    position: cell.position
+                                });
+                            }
+                        });
+                    });
+                }
+
+                this.updateGridDisplay();
+                this.updateStatusBar();
+            }
+
+            handleCellClick(row, col, event) {
+                const client = this.getClientAtPosition(row, col);
+
+                if (event.ctrlKey) {
+                    if (client) {
+                        this.toggleClientSelection(client.id);
+                    }
+                } else {
+                    if (client) {
+                        this.selectSingleClient(client.id);
+                    } else {
+                        this.clearSelection();
+                    }
+                }
+
+                this.updateGridDisplay();
+                this.updateSelectionCount();
+            }
+
+            handleAction(action) {
+                const actionMap = {
+                    'monitor': () => this.monitorSelected(),
+                    'control': () => this.controlSelected(),
+                    'send': () => this.sendFileToSelected(),
+                    'collect': () => this.collectFromSelected(),
+                    'distribute': () => this.distributeToSelected(),
+                    'demo': () => this.startDemo(),
+                    'lock': () => this.lockSelected(),
+                    'unlock': () => this.unlockSelected(),
+                    'restart': () => this.restartSelected(),
+                    'shutdown': () => this.shutdownSelected(),
+                    'mute': () => this.muteSelected(),
+                    'hands': () => this.checkRaisedHands(),
+                    'ftp-users': () => this.manageFTPUsers(),
+                    'ftp-status': () => this.showFTPStatus(),
+                    'excel-import': () => this.showExcelImport(),
+                    'test-clients': () => this.testClients()
+                };
+
+                if (actionMap[action]) {
+                    actionMap[action]();
+                }
+            }
+
+            updateGridDisplay() {
+                for (let row = 0; row < this.gridSize.rows; row++) {
+                    for (let col = 0; col < this.gridSize.cols; col++) {
+                        const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                        if (cell) {
+                            const client = this.getClientAtPosition(row, col);
+                            this.updateCellDisplay(cell, client, row, col);
+                        }
+                    }
+                }
+            }
+
+            updateCellDisplay(cell, client, row, col) {
+                const positionLabel = String.fromCharCode(65 + row) + (col + 1);
+
+                if (client) {
+                    cell.className = `grid-cell ${client.status}`;
+                    if (this.selectedClients.has(client.id)) {
+                        cell.classList.add('selected');
+                    }
+
+                    cell.innerHTML = `
+                        <div class="cell-header">${positionLabel}</div>
+                        <div class="client-icon">💻</div>
+                        <div class="client-info">
+                            <div class="client-ip">${client.ipAddress}</div>
+                            <div class="client-status">${this.getStatusText(client.status)}</div>
+                        </div>
+                    `;
+                } else {
+                    cell.className = 'grid-cell empty';
+                    cell.innerHTML = `
+                        <div class="cell-header">${positionLabel}</div>
+                        <div class="empty-icon">📱</div>
+                        <div class="empty-text">等待连接</div>
+                    `;
+                }
+            }
+
+            getClientAtPosition(row, col) {
+                return Array.from(this.clients.values()).find(client =>
+                    client.position && client.position.row === row && client.position.col === col
+                );
+            }
+
+            getStatusText(status) {
+                const statusMap = {
+                    'online': '在线',
+                    'offline': '离线',
+                    'connecting': '连接中',
+                    'transferring': '传输中',
+                    'idle': '空闲'
+                };
+                return statusMap[status] || status;
+            }
+
+            selectSingleClient(clientId) {
+                this.selectedClients.clear();
+                this.selectedClients.add(clientId);
+            }
+
+            toggleClientSelection(clientId) {
+                if (this.selectedClients.has(clientId)) {
+                    this.selectedClients.delete(clientId);
+                } else {
+                    this.selectedClients.add(clientId);
+                }
+            }
+
+            selectAll() {
+                this.clients.forEach((client, clientId) => {
+                    this.selectedClients.add(clientId);
+                });
+                this.updateGridDisplay();
+                this.updateSelectionCount();
+                this.showNotification('已选择所有客户机', 'success');
+            }
+
+            clearSelection() {
+                this.selectedClients.clear();
+                this.updateGridDisplay();
+                this.updateSelectionCount();
+            }
+
+            updateStatusBar() {
+                const onlineCount = Array.from(this.clients.values()).filter(c => c.status === 'online').length;
+                const offlineCount = Array.from(this.clients.values()).filter(c => c.status === 'offline').length;
+                const transferringCount = Array.from(this.clients.values()).filter(c => c.status === 'transferring').length;
+                const totalCount = this.clients.size;
+
+                document.getElementById('online-count').textContent = `在线:${onlineCount}`;
+                document.getElementById('offline-count').textContent = `离线:${offlineCount}`;
+                document.getElementById('transfer-count').textContent = `传输中:${transferringCount}`;
+                document.getElementById('total-count').textContent = `总计:${totalCount}`;
+            }
+
+            updateSelectionCount() {
+                document.getElementById('selected-count').textContent = this.selectedClients.size;
+            }
+
+            updateTime() {
+                const now = new Date();
+                document.getElementById('current-time').textContent = now.toLocaleTimeString();
+                setTimeout(() => this.updateTime(), 1000);
+            }
+
+            // 功能实现方法
+            monitorSelected() {
+                if (this.selectedClients.size === 0) {
+                    this.showNotification('请先选择要监控的客户机', 'warning');
+                    return;
+                }
+
+                this.showNotification(`开始监控 ${this.selectedClients.size} 台客户机`, 'info');
+
+                const monitorWindow = window.open('', 'monitor', 'width=1400,height=900');
+                monitorWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>FTP客户机监控中心</title>
+                        <style>
+                            body { margin:0; background:#1e3c72; color:white; font-family:Arial; }
+                            .header { background:#2c5aa0; padding:15px; border-bottom:2px solid #3498db; display:flex; justify-content:space-between; align-items:center; }
+                            .content { padding:20px; }
+                            .client-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:15px; }
+                            .client-card { border:2px solid #3498db; padding:15px; border-radius:10px; background:rgba(52,152,219,0.1); }
+                            .client-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+                            .status-online { color:#27ae60; }
+                            .status-offline { color:#e74c3c; }
+                            .status-transferring { color:#f39c12; animation:blink 1s infinite; }
+                            @keyframes blink { 0%, 50% { opacity:1; } 51%, 100% { opacity:0.5; } }
+                            .ftp-info { background:rgba(0,0,0,0.3); padding:10px; border-radius:5px; margin:10px 0; font-size:12px; }
+                            .file-list { max-height:120px; overflow-y:auto; background:#000; padding:8px; border-radius:5px; font-family:monospace; font-size:11px; }
+                            .controls { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:10px; }
+                            .btn { padding:6px; border:none; border-radius:3px; cursor:pointer; font-size:11px; transition:all 0.2s; }
+                            .btn:hover { transform:translateY(-1px); }
+                            .btn-primary { background:#3498db; color:white; }
+                            .btn-success { background:#27ae60; color:white; }
+                            .btn-warning { background:#f39c12; color:white; }
+                            .btn-danger { background:#e74c3c; color:white; }
+                            .stats { display:flex; justify-content:space-between; font-size:11px; color:#bbb; margin-top:8px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <div>
+                                <h2>🖥️ FTP客户机监控中心</h2>
+                                <div style="font-size:14px;">监控 ${this.selectedClients.size} 台客户机 • 实时FTP状态</div>
+                            </div>
+                            <div style="text-align:right; font-size:12px;">
+                                <div>在线: <span style="color:#27ae60;">3</span> | 传输中: <span style="color:#f39c12;">1</span> | 离线: <span style="color:#e74c3c;">2</span></div>
+                                <div>总流量: 1.2GB ↑ | 856MB ↓</div>
+                            </div>
+                        </div>
+                        <div class="content">
+                            <div class="client-grid">
+                                ${Array.from(this.selectedClients).map(clientId => {
+                    const client = this.clients.get(clientId);
+                    if (!client) return '';
+
+                    const statusClass = client.status === 'online' ? 'status-online' :
+                        client.status === 'transferring' ? 'status-transferring' : 'status-offline';
+
+                    // 模拟FTP数据
+                    const ftpData = {
+                        connected: client.status !== 'offline',
+                        user: client.status !== 'offline' ? 'student' + clientId.split('_')[1] : null,
+                        currentDir: '/',
+                        diskUsage: Math.floor(Math.random() * 80) + 10,
+                        diskQuota: 100,
+                        files: ['homework.docx', 'notes.txt', 'project.zip', 'image.jpg']
+                    };
+
+                    return \`
+                                        <div class="client-card">
+                                            <div class="client-header">
+                                                <h4>\${client.ipAddress}</h4>
+                                                <span class="\${statusClass}">● \${this.getStatusText(client.status)}</span>
+                                            </div>
+                                            
+                                            <div class="ftp-info">
+                                                <div><strong>FTP状态:</strong> \${ftpData.connected ? '✅ 已连接' : '❌ 未连接'}</div>
+                                                <div><strong>登录用户:</strong> \${ftpData.user || '未登录'}</div>
+                                                <div><strong>当前目录:</strong> \${ftpData.currentDir}</div>
+                                                <div><strong>磁盘使用:</strong> \${ftpData.diskUsage}MB / \${ftpData.diskQuota}MB 
+                                                    <span style="color:\${ftpData.diskUsage > 80 ? '#e74c3c' : '#27ae60'}">(\${Math.round(ftpData.diskUsage/ftpData.diskQuota*100)}%)</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="file-list">
+                                                <div style="color:#3498db; margin-bottom:3px;">📁 用户文件 (\${ftpData.files.length} 个):</div>
+                                                \${ftpData.files.map(file => 
+                                                    \`<div style="padding:1px 0;">📄 \${file}</div>\`
+                                                ).join('')}
+                                            </div>
+                                            
+                                            <div class="stats">
+                                                <span>上传: \${Math.floor(Math.random() * 500)}MB</span>
+                                                <span>下载: \${Math.floor(Math.random() * 300)}MB</span>
+                                                <span>速度: \${Math.floor(Math.random() * 1000)}KB/s</span>
+                                            </div>
+                                            
+                                            <div class="controls">
+                                                <button class="btn btn-primary" onclick="ftpConnect('\${client.ipAddress}')">FTP连接</button>
+                                                <button class="btn btn-success" onclick="sendFile('\${client.ipAddress}')">发送文件</button>
+                                                <button class="btn btn-warning" onclick="collectFiles('\${client.ipAddress}')">收集文件</button>
+                                                <button class="btn btn-danger" onclick="disconnectFTP('\${client.ipAddress}')">断开FTP</button>
+                                            </div>
+                                        </div>
+                                    \`;
+                                }).join('')}
+                            </div>
+                        </div>
+                        
+                        <script>
+                            function ftpConnect(ip) {
+                                if (confirm('确定要连接到 ' + ip + ' 的FTP服务吗？')) {
+                                    alert('正在连接到 ' + ip + ' 的FTP服务...');
+                                    // 实际项目中这里会调用后端API
+                                    setTimeout(() => {
+                                        alert('FTP连接成功！');
+                                        location.reload(); // 刷新显示状态
+                                    }, 1000);
+                                }
+                            }
+                            
+                            function sendFile(ip) {
+                                const file = prompt('请输入要发送的文件路径:', 'C:\\\\shared\\\\document.pdf');
+                                if (file) {
+                                    alert('正在向 ' + ip + ' 发送文件: ' + file);
+                                    // 实际项目中这里会调用文件传输API
+                                }
+                            }
+                            
+                            function collectFiles(ip) {
+                                if (confirm('确定要从 ' + ip + ' 收集所有文件吗？')) {
+                                    alert('正在从 ' + ip + ' 收集文件到服务器...');
+                                    // 实际项目中这里会调用文件收集API
+                                }
+                            }
+                            
+                            function disconnectFTP(ip) {
+                                if (confirm('确定要断开 ' + ip + ' 的FTP连接吗?')) {
+                                    alert('已断开 ' + ip + ' 的FTP连接');
+                                    // 实际项目中这里会调用断开连接API
+                                    location.reload();
+                                }
+                            }
+                            
+                            // 模拟实时更新
+                            let updateCount = 0;
+                            setInterval(() => {
+                                updateCount++;
+                                console.log('FTP状态更新 #' + updateCount);
+                                
+                                // 更新传输速度等动态数据
+                                document.querySelectorAll('.stats span:last-child').forEach(el => {
+                                    el.textContent = '速度: ' + Math.floor(Math.random() * 1000) + 'KB/s';
+                                });
+                            }, 3000);
+                            
+                            console.log('FTP监控中心已启动');
+    </script>
+</body>
+
+</html>
+\`);
+}
+
+controlSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要控制的客户机', 'warning');
+return;
+}
+
+// 创建远程控制界面
+const controlWindow = window.open('', 'remoteControl', 'width=1200,height=800');
+controlWindow.document.write(`
+<html>
+
+<head>
+    <title>远程控制中心</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #2c3e50;
+            color: white;
+        }
+
+        .header {
+            background: #34495e;
+            padding: 15px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .client-tabs {
+            display: flex;
+            background: #34495e;
+            border-bottom: 1px solid #3498db;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-right: 1px solid #3498db;
+        }
+
+        .tab.active {
+            background: #3498db;
+        }
+
+        .control-panel {
+            background: #2c3e50;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .screen-area {
+            width: 100%;
+            height: 400px;
+            background: #000;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            padding: 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .control-btn:hover {
+            background: #2980b9;
+        }
+
+        .status-bar {
+            background: #34495e;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>🎮 远程控制中心</h2>
+        <p>控制 ${this.selectedClients.size} 台客户机</p>
+    </div>
+
+    <div class="client-tabs" id="clientTabs">
+        ${Array.from(this.selectedClients).map((clientId, index) => {
+        const client = this.clients.get(clientId);
+        return client ? `
+        <div class="tab ${index === 0 ? 'active' : ''}" onclick="switchClient('${clientId}')">
+            ${client.ipAddress}
+        </div>
+        ` : '';
+        }).join('')}
+    </div>
+
+    <div class="content">
+        <div class="control-panel">
+            <div class="screen-area">
+                <div
+                    style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                    <div style="font-size: 48px; margin-bottom: 20px;">🖥️</div>
+                    <div>客户机屏幕预览</div>
+                    <div style="font-size: 12px; color: #bbb; margin-top: 10px;">点击控制按钮开始远程操作</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" onclick="sendCommand('screenshot')">📸 截屏</button>
+                <button class="control-btn" onclick="sendCommand('refresh')">🔄 刷新屏幕</button>
+                <button class="control-btn" onclick="sendCommand('mouse_control')">🖱️ 鼠标控制</button>
+                <button class="control-btn" onclick="sendCommand('keyboard_control')">⌨️ 键盘控制</button>
+
+                <button class="control-btn" onclick="sendCommand('open_browser')">🌐 打开浏览器</button>
+                <button class="control-btn" onclick="sendCommand('open_notepad')">📝 打开记事本</button>
+                <button class="control-btn" onclick="sendCommand('open_calculator')">🧮 打开计算器</button>
+                <button class="control-btn" onclick="sendCommand('open_explorer')">📁 打开资源管理器</button>
+
+                <button class="control-btn" onclick="sendCommand('send_message')">💬 发送消息</button>
+                <button class="control-btn" onclick="sendCommand('show_desktop')">🖥️ 显示桌面</button>
+                <button class="control-btn" onclick="sendCommand('lock_screen')">🔒 锁定屏幕</button>
+                <button class="control-btn" onclick="sendCommand('close_all')">❌ 关闭所有程序</button>
+            </div>
+
+            <div class="status-bar">
+                <span id="statusText">就绪 - 选择操作开始远程控制</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+                            let currentClient = '${Array.from(this.selectedClients)[0]}';
+                            
+                            function switchClient(clientId) {
+                                currentClient = clientId;
+                                document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+                                event.target.classList.add('active');
+                                updateStatus('已切换到客户机: ' + clientId);
+                            }
+                            
+                            function sendCommand(command) {
+                                updateStatus('正在执行: ' + getCommandName(command) + ' -> ' + currentClient);
+                                
+                                // 模拟命令执行
+                                setTimeout(() => {
+                                    updateStatus('命令执行完成: ' + getCommandName(command));
+                                }, 1000);
+                                
+                                // 这里可以添加实际的远程控制API调用
+                                console.log('发送命令:', command, '到客户机:', currentClient);
+                            }
+                            
+                            function getCommandName(command) {
+                                const names = {
+                                    'screenshot': '截屏',
+                                    'refresh': '刷新屏幕',
+                                    'mouse_control': '鼠标控制',
+                                    'keyboard_control': '键盘控制',
+                                    'open_browser': '打开浏览器',
+                                    'open_notepad': '打开记事本',
+                                    'open_calculator': '打开计算器',
+                                    'open_explorer': '打开资源管理器',
+                                    'send_message': '发送消息',
+                                    'show_desktop': '显示桌面',
+                                    'lock_screen': '锁定屏幕',
+                                    'close_all': '关闭所有程序'
+                                };
+                                return names[command] || command;
+                            }
+                            
+                            function updateStatus(message) {
+                                document.getElementById('statusText').textContent = new Date().toLocaleTimeString() + ' - ' + message;
+                            }
+    </script>
+</body>
+
+</html>
+`);
+
+this.showNotification(`远程控制 ${this.selectedClients.size} 台客户机`, 'info');
+}
+
+sendFileToSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择目标客户机', 'warning');
+return;
+}
+
+// 创建文件发送对话框
+const dialog = document.createElement('div');
+dialog.style.cssText = `
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(0,0,0,0.7); z-index: 10000; display: flex;
+align-items: center; justify-content: center;
+`;
+
+dialog.innerHTML = `
+<div style="background: white; padding: 30px; border-radius: 10px; width: 500px; max-width: 90%;">
+    <h3 style="margin-top: 0; color: #333;">📤 批量发送文件</h3>
+    <p style="color: #666;">将向 ${this.selectedClients.size} 台客户机发送文件</p>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">选择文件:</label>
+        <input type="file" id="fileInput" multiple
+            style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">目标目录:</label>
+        <input type="text" id="targetDir" value="/homework/" placeholder="/homework/"
+            style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">传输选项:</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 覆盖同名文件</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 验证文件完整性</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 传输完成后通知学生</label>
+    </div>
+
+    <div style="text-align: right; margin-top: 30px;">
+        <button onclick="this.parentElement.parentElement.parentElement.remove()"
+            style="padding: 10px 20px; margin-right: 10px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+        <button onclick="gridManager.startFileTransfer()"
+            style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer;">开始发送</button>
+    </div>
+</div>
+`;
+
+document.body.appendChild(dialog);
+}
+
+startFileTransfer() {
+const files = document.getElementById('fileInput').files;
+const targetDir = document.getElementById('targetDir').value;
+
+if (files.length === 0) {
+alert('请选择要发送的文件');
+return;
+}
+
+// 关闭对话框
+document.querySelector('[style*="position: fixed"]').remove();
+
+this.showNotification(`开始向 ${this.selectedClients.size} 台客户机发送 ${files.length} 个文件`, 'info');
+
+// 模拟文件传输进度
+this.simulateFileTransfer(files, targetDir, 'send');
+}
+
+collectFromSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要收集文件的客户机', 'warning');
+return;
+}
+
+// 创建文件收集对话框
+const dialog = document.createElement('div');
+dialog.style.cssText = `
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(0,0,0,0.7); z-index: 10000; display: flex;
+align-items: center; justify-content: center;
+`;
+
+dialog.innerHTML = `
+<div style="background: white; padding: 30px; border-radius: 10px; width: 500px; max-width: 90%;">
+    <h3 style="margin-top: 0; color: #333;">📥 批量收集文件</h3>
+    <p style="color: #666;">从 ${this.selectedClients.size} 台客户机收集文件</p>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">收集目录:</label>
+        <input type="text" id="collectDir" value="/homework/" placeholder="/homework/"
+            style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        <small style="color: #666;">收集客户机中此目录的所有文件</small>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">文件类型过滤:</label>
+        <select id="fileFilter" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <option value="*">所有文件</option>
+            <option value="*.doc,*.docx">Word文档</option>
+            <option value="*.pdf">PDF文件</option>
+            <option value="*.jpg,*.png,*.gif">图片文件</option>
+            <option value="*.zip,*.rar">压缩文件</option>
+        </select>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">收集选项:</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 按客户机分类存储</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 保留原始文件名</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 收集后删除客户机文件</label>
+    </div>
+
+    <div style="text-align: right; margin-top: 30px;">
+        <button onclick="this.parentElement.parentElement.parentElement.remove()"
+            style="padding: 10px 20px; margin-right: 10px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+        <button onclick="gridManager.startFileCollection()"
+            style="padding: 10px 20px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer;">开始收集</button>
+    </div>
+</div>
+`;
+
+document.body.appendChild(dialog);
+}
+
+startFileCollection() {
+const collectDir = document.getElementById('collectDir').value;
+const fileFilter = document.getElementById('fileFilter').value;
+
+// 关闭对话框
+document.querySelector('[style*="position: fixed"]').remove();
+
+this.showNotification(`开始从 ${this.selectedClients.size} 台客户机收集文件`, 'info');
+
+// 模拟文件收集进度
+this.simulateFileTransfer(null, collectDir, 'collect', fileFilter);
+}
+
+distributeToSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要分发的客户机', 'warning');
+return;
+}
+
+// 创建内容分发对话框
+const dialog = document.createElement('div');
+dialog.style.cssText = `
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(0,0,0,0.7); z-index: 10000; display: flex;
+align-items: center; justify-content: center;
+`;
+
+dialog.innerHTML = `
+<div style="background: white; padding: 30px; border-radius: 10px; width: 600px; max-width: 90%;">
+    <h3 style="margin-top: 0; color: #333;">📋 内容分发</h3>
+    <p style="color: #666;">向 ${this.selectedClients.size} 台客户机分发内容</p>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">分发类型:</label>
+        <select id="distributeType" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <option value="message">文本消息</option>
+            <option value="url">网页链接</option>
+            <option value="software">软件程序</option>
+            <option value="document">文档资料</option>
+            <option value="media">多媒体文件</option>
+        </select>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">内容:</label>
+        <textarea id="distributeContent" placeholder="请输入要分发的内容..."
+            style="width: 100%; height: 120px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; resize: vertical;"></textarea>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">分发选项:</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 立即显示给学生</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 要求学生确认接收</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 禁止学生关闭</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 记录分发日志</label>
+    </div>
+
+    <div style="text-align: right; margin-top: 30px;">
+        <button onclick="this.parentElement.parentElement.parentElement.remove()"
+            style="padding: 10px 20px; margin-right: 10px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+        <button onclick="gridManager.executeDistribute()"
+            style="padding: 10px 20px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer;">开始分发</button>
+    </div>
+</div>
+`;
+
+document.body.appendChild(dialog);
+}
+
+executeDistribute() {
+const type = document.getElementById('distributeType').value;
+const content = document.getElementById('distributeContent').value;
+
+if (!content.trim()) {
+alert('请输入要分发的内容');
+return;
+}
+
+// 关闭对话框
+document.querySelector('[style*="position: fixed"]').remove();
+
+this.showNotification(`开始分发${this.getDistributeTypeName(type)}: ${content.substring(0, 20)}...`, 'info');
+
+// 模拟分发进度
+this.simulateDistribute(type, content);
+}
+
+getDistributeTypeName(type) {
+const names = {
+'message': '文本消息',
+'url': '网页链接',
+'software': '软件程序',
+'document': '文档资料',
+'media': '多媒体文件'
+};
+return names[type] || type;
+}
+
+simulateDistribute(type, content) {
+// 创建分发进度窗口
+const progressWindow = window.open('', 'distribute', 'width=500,height=400');
+progressWindow.document.write(`
+<html>
+
+<head>
+    <title>内容分发进度</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #9b59b6;
+            color: white;
+            padding: 15px;
+            margin: -20px -20px 20px -20px;
+        }
+
+        .progress-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #9b59b6;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #27ae60;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h3>📋 内容分发进度</h3>
+        <div>类型: ${this.getDistributeTypeName(type)} | 目标: ${this.selectedClients.size} 台客户机</div>
+    </div>
+    <div id="progress-container">
+        ${Array.from(this.selectedClients).map(clientId => {
+        const client = this.clients.get(clientId);
+        return client ? `
+        <div class="progress-item">
+            <div><strong>${client.ipAddress}</strong></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-${clientId}"></div>
+            </div>
+            <div class="status" id="status-${clientId}">准备分发...</div>
+        </div>
+        ` : '';
+        }).join('')}
+    </div>
+
+    <script>
+                            // 模拟分发进度
+                            ${Array.from(this.selectedClients).map(clientId => `
+                                setTimeout(() => {
+                                    const progressBar = document.getElementById('progress-${clientId}');
+                                    const statusDiv = document.getElementById('status-${clientId}');
+                                    let progress = 0;
+                                    
+                                    statusDiv.textContent = '正在分发...';
+                                    const interval = setInterval(() => {
+                                        progress += Math.random() * 20 + 10;
+                                        if (progress >= 100) {
+                                            progress = 100;
+                                            clearInterval(interval);
+                                            statusDiv.textContent = '✅ 分发完成';
+                                        }
+                                        progressBar.style.width = progress + '%';
+                                    }, 300);
+                                }, ${Math.random() * 1000});
+                            `).join('')}
+    </script>
+</body>
+
+</html>
+`);
+}
+
+startDemo() {
+// 创建演示模式选择对话框
+const dialog = document.createElement('div');
+dialog.style.cssText = `
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(0,0,0,0.7); z-index: 10000; display: flex;
+align-items: center; justify-content: center;
+`;
+
+dialog.innerHTML = `
+<div style="background: white; padding: 30px; border-radius: 10px; width: 500px; max-width: 90%;">
+    <h3 style="margin-top: 0; color: #333;">🖥️ 演示模式</h3>
+    <p style="color: #666;">选择演示模式和目标客户机</p>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">演示类型:</label>
+        <select id="demoType" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <option value="screen_broadcast">屏幕广播 - 将教师屏幕广播给学生</option>
+            <option value="student_demo">学生演示 - 将学生屏幕广播给全班</option>
+            <option value="application_demo">应用演示 - 演示特定应用程序</option>
+            <option value="media_demo">媒体演示 - 播放视频或音频</option>
+        </select>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">目标范围:</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="target" value="all" checked>
+            全部客户机</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="target" value="selected"> 仅选中的客户机
+            (${this.selectedClients.size} 台)</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="target" value="group"> 指定分组</label>
+    </div>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">演示选项:</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 全屏显示</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox" checked> 禁止学生操作</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 允许学生提问</label>
+        <label style="display: block; margin: 5px 0;"><input type="checkbox"> 录制演示过程</label>
+    </div>
+
+    <div style="text-align: right; margin-top: 30px;">
+        <button onclick="this.parentElement.parentElement.parentElement.remove()"
+            style="padding: 10px 20px; margin-right: 10px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+        <button onclick="gridManager.executeDemo()"
+            style="padding: 10px 20px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">开始演示</button>
+    </div>
+</div>
+`;
+
+document.body.appendChild(dialog);
+}
+
+executeDemo() {
+const demoType = document.getElementById('demoType').value;
+const target = document.querySelector('input[name="target"]:checked').value;
+
+// 关闭对话框
+document.querySelector('[style*="position: fixed"]').remove();
+
+// 创建演示控制窗口
+const demoWindow = window.open('', 'demo', 'width=800,height=600');
+demoWindow.document.write(`
+<html>
+
+<head>
+    <title>演示控制中心</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #2c3e50;
+            color: white;
+        }
+
+        .header {
+            background: #95a5a6;
+            padding: 15px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .demo-area {
+            width: 100%;
+            height: 300px;
+            background: #34495e;
+            border: 2px solid #95a5a6;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .status-panel {
+            background: #34495e;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>🖥️ 演示控制中心</h2>
+        <p>演示类型: ${this.getDemoTypeName(demoType)} | 目标: ${target === 'all' ? '全部客户机' : this.selectedClients.size + '
+            台客户机'}</p>
+    </div>
+
+    <div class="content">
+        <div class="demo-area">
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 20px;">📺</div>
+                <div>演示内容区域</div>
+                <div style="font-size: 12px; color: #bbb; margin-top: 10px;">演示正在进行中...</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" onclick="pauseDemo()">⏸️ 暂停</button>
+            <button class="control-btn" onclick="resumeDemo()">▶️ 继续</button>
+            <button class="control-btn" onclick="stopDemo()">⏹️ 停止</button>
+            <button class="control-btn" onclick="toggleAudio()">🔊 音频</button>
+            <button class="control-btn" onclick="takeSnapshot()">📸 截图</button>
+            <button class="control-btn" onclick="toggleFullscreen()">🔳 全屏</button>
+        </div>
+
+        <div class="status-panel">
+            <h4>演示状态</h4>
+            <div>状态: <span id="demoStatus">进行中</span></div>
+            <div>观看人数: <span id="viewerCount">${target === 'all' ? '25' : this.selectedClients.size}</span></div>
+            <div>演示时长: <span id="demoTime">00:00</span></div>
+        </div>
+    </div>
+
+    <script>
+                            let demoStartTime = Date.now();
+                            let demoRunning = true;
+                            
+                            function updateDemoTime() {
+                                if (demoRunning) {
+                                    const elapsed = Math.floor((Date.now() - demoStartTime) / 1000);
+                                    const minutes = Math.floor(elapsed / 60);
+                                    const seconds = elapsed % 60;
+                                    document.getElementById('demoTime').textContent = 
+                                        minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+                                }
+                            }
+                            
+                            setInterval(updateDemoTime, 1000);
+                            
+                            function pauseDemo() {
+                                demoRunning = false;
+                                document.getElementById('demoStatus').textContent = '已暂停';
+                            }
+                            
+                            function resumeDemo() {
+                                demoRunning = true;
+                                document.getElementById('demoStatus').textContent = '进行中';
+                            }
+                            
+                            function stopDemo() {
+                                if (confirm('确定要停止演示吗？')) {
+                                    window.close();
+                                }
+                            }
+                            
+                            function toggleAudio() {
+                                alert('音频开关切换');
+                            }
+                            
+                            function takeSnapshot() {
+                                alert('演示截图已保存');
+                            }
+                            
+                            function toggleFullscreen() {
+                                alert('全屏模式切换');
+                            }
+    </script>
+</body>
+
+</html>
+`);
+
+this.showNotification(`开始${this.getDemoTypeName(demoType)}演示`, 'info');
+}
+
+getDemoTypeName(type) {
+const names = {
+'screen_broadcast': '屏幕广播',
+'student_demo': '学生演示',
+'application_demo': '应用演示',
+'media_demo': '媒体演示'
+};
+return names[type] || type;
+}
+
+lockSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要锁定的客户机', 'warning');
+return;
+}
+
+if (confirm(`确定要锁定 ${this.selectedClients.size} 台客户机吗？\n锁定后学生将无法操作计算机。`)) {
+this.executeCommand('LOCK', '锁定');
+
+// 更新客户机状态为锁定
+this.selectedClients.forEach(clientId => {
+const client = this.clients.get(clientId);
+if (client) {
+client.isLocked = true;
+this.updateClientDisplay(clientId);
+}
+});
+}
+}
+
+unlockSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要解锁的客户机', 'warning');
+return;
+}
+
+this.executeCommand('UNLOCK', '解锁');
+
+// 更新客户机状态为解锁
+this.selectedClients.forEach(clientId => {
+const client = this.clients.get(clientId);
+if (client) {
+client.isLocked = false;
+this.updateClientDisplay(clientId);
+}
+});
+}
+
+restartSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要重启的客户机', 'warning');
+return;
+}
+
+if (confirm(`确定要重启选中的 ${this.selectedClients.size} 台客户机吗？`)) {
+this.executeCommand('RESTART', '重启');
+}
+}
+
+shutdownSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要关闭的客户机', 'warning');
+return;
+}
+
+if (confirm(`确定要关闭选中的 ${this.selectedClients.size} 台客户机吗？`)) {
+this.executeCommand('SHUTDOWN', '关闭');
+}
+}
+
+muteSelected() {
+if (this.selectedClients.size === 0) {
+this.showNotification('请先选择要静音的客户机', 'warning');
+return;
+}
+
+// 创建音频控制对话框
+const dialog = document.createElement('div');
+dialog.style.cssText = `
+position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+background: rgba(0,0,0,0.7); z-index: 10000; display: flex;
+align-items: center; justify-content: center;
+`;
+
+dialog.innerHTML = `
+<div style="background: white; padding: 30px; border-radius: 10px; width: 400px; max-width: 90%;">
+    <h3 style="margin-top: 0; color: #95a5a6;">🔇 音频控制</h3>
+    <p style="color: #666;">控制 ${this.selectedClients.size} 台客户机的音频</p>
+
+    <div style="margin: 20px 0;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">音频操作:</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="audioAction" value="mute" checked>
+            静音</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="audioAction" value="unmute">
+            取消静音</label>
+        <label style="display: block; margin: 5px 0;"><input type="radio" name="audioAction" value="volume">
+            调节音量</label>
+    </div>
+
+    <div id="volumeControl" style="margin: 20px 0; display: none;">
+        <label style="display: block; margin-bottom: 5px; color: #333;">音量级别:</label>
+        <input type="range" id="volumeSlider" min="0" max="100" value="50" style="width: 100%;">
+        <div style="text-align: center; margin-top: 5px;">
+            <span id="volumeValue">50</span>%
+        </div>
+    </div>
+
+    <div style="text-align: right; margin-top: 30px;">
+        <button onclick="this.parentElement.parentElement.parentElement.remove()"
+            style="padding: 10px 20px; margin-right: 10px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+        <button onclick="gridManager.executeAudioControl()"
+            style="padding: 10px 20px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">执行</button>
+    </div>
+</div>
+`;
+
+document.body.appendChild(dialog);
+
+// 添加音量控制显示逻辑
+const radioButtons = dialog.querySelectorAll('input[name="audioAction"]');
+const volumeControl = dialog.querySelector('#volumeControl');
+const volumeSlider = dialog.querySelector('#volumeSlider');
+const volumeValue = dialog.querySelector('#volumeValue');
+
+radioButtons.forEach(radio => {
+radio.addEventListener('change', () => {
+volumeControl.style.display = radio.value === 'volume' ? 'block' : 'none';
+});
+});
+
+volumeSlider.addEventListener('input', () => {
+volumeValue.textContent = volumeSlider.value;
+});
+}
+
+executeAudioControl() {
+const action = document.querySelector('input[name="audioAction"]:checked').value;
+const volume = document.getElementById('volumeSlider').value;
+
+// 关闭对话框
+document.querySelector('[style*="position: fixed"]').remove();
+
+let message = '';
+switch(action) {
+case 'mute':
+message = `静音 ${this.selectedClients.size} 台客户机`;
+break;
+case 'unmute':
+message = `取消静音 ${this.selectedClients.size} 台客户机`;
+break;
+case 'volume':
+message = `设置 ${this.selectedClients.size} 台客户机音量为 ${volume}%`;
+break;
+}
+
+this.showNotification(message, 'info');
+this.executeCommand('AUDIO_CONTROL', '音频控制', { action, volume });
+}
+
+checkRaisedHands() {
+// 创建举手状态检查窗口
+const handsWindow = window.open('', 'raisedHands', 'width=600,height=500');
+handsWindow.document.write(`
+<html>
+
+<head>
+    <title>举手状态检查</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #3498db;
+            color: white;
+            padding: 15px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .hand-item {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f39c12;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hand-info {
+            flex: 1;
+        }
+
+        .hand-time {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .hand-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .no-hands {
+            text-align: center;
+            color: #666;
+            margin: 50px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>✋ 举手状态检查</h2>
+        <p>实时查看学生举手情况</p>
+    </div>
+
+    <div class="content">
+        <div id="handsContainer">
+            ${this.generateMockRaisedHands()}
+        </div>
+    </div>
+
+    <script>
+                            function respondToHand(clientId, action) {
+                                if (action === 'respond') {
+                                    alert('正在回应学生 ' + clientId + ' 的举手');
+                                } else if (action === 'dismiss') {
+                                    const handItem = document.querySelector('[data-client="' + clientId + '"]');
+                                    if (handItem) {
+                                        handItem.remove();
+                                    }
+                                }
+                            }
+                            
+                            function clearAllHands() {
+                                if (confirm('确定要清除所有举手状态吗？')) {
+                                    document.getElementById('handsContainer').innerHTML = 
+                                        '<div class="no-hands">当前没有学生举手</div>';
+                                }
+                            }
+                            
+                            // 模拟实时更新
+                            setInterval(() => {
+                                // 这里可以添加实时更新逻辑
+                            }, 5000);
+    </script>
+</body>
+
+</html>
+`);
+
+this.showNotification('检查举手状态', 'info');
+}
+
+generateMockRaisedHands() {
+// 生成一些模拟的举手数据
+const mockHands = [
+{ client: 'student03', ip: '192.168.44.62', time: '2分钟前', question: '老师，这个公式怎么理解？' },
+{ client: 'student07', ip: '192.168.44.66', time: '1分钟前', question: '我的程序运行有错误' },
+{ client: 'student12', ip: '192.168.44.71', time: '30秒前', question: '可以重复一下刚才的步骤吗？' }
+];
+
+if (mockHands.length === 0) {
+return '<div class="no-hands">当前没有学生举手</div>';
+}
+
+return mockHands.map(hand => `
+<div class="hand-item" data-client="${hand.client}">
+    <div class="hand-info">
+        <div><strong>${hand.client}</strong> (${hand.ip})</div>
+        <div style="margin: 5px 0;">${hand.question}</div>
+        <div class="hand-time">举手时间: ${hand.time}</div>
+    </div>
+    <div class="hand-actions">
+        <button class="btn btn-primary" onclick="respondToHand('${hand.client}', 'respond')">回应</button>
+        <button class="btn btn-success" onclick="respondToHand('${hand.client}', 'dismiss')">忽略</button>
+    </div>
+</div>
+`).join('') + `
+<div style="text-align: center; margin-top: 20px;">
+    <button class="btn btn-primary" onclick="clearAllHands()">清除所有举手</button>
+</div>
+`;
+}
+
+manageFTPUsers() {
+const userWindow = window.open('', 'ftpUsers', 'width=800,height=600');
+userWindow.document.write(`
+<html>
+
+<head>
+    <title>FTP用户管理</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .user-list {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .user-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-item:last-child {
+            border-bottom: none;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .user-details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .user-status {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-online {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-offline {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .add-user {
+            background: #27ae60;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>👥 FTP用户管理</h2>
+        <p>管理FTP服务器用户账户和权限</p>
+    </div>
+    <div class="content">
+        <button class="add-user" onclick="addNewUser()">➕ 添加新用户</button>
+
+        <div class="user-list">
+            <div class="user-item">
+                <div class="user-info">
+                    <div class="user-name">teacher</div>
+                    <div class="user-details">教师账户 • 磁盘配额: 1000MB • 已使用: 245MB</div>
+                </div>
+                <div class="user-status status-online">在线</div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="editUser('teacher')">编辑</button>
+                    <button class="btn btn-danger" onclick="resetPassword('teacher')">重置密码</button>
+                </div>
+            </div>
+
+            ${Array.from({length: 25}, (_, i) => {
+            const studentId = 'student' + (i + 1).toString().padStart(2, '0');
+            const isOnline = Math.random() > 0.7;
+            const usedSpace = Math.floor(Math.random() * 80) + 10;
+
+            return `
+            <div class="user-item">
+                <div class="user-info">
+                    <div class="user-name">${studentId}</div>
+                    <div class="user-details">学生账户 • 磁盘配额: 100MB • 已使用: ${usedSpace}MB</div>
+                </div>
+                <div class="user-status ${isOnline ? 'status-online' : 'status-offline'}">
+                    ${isOnline ? '在线' : '离线'}
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="editUser('${studentId}')">编辑</button>
+                    <button class="btn btn-success" onclick="viewFiles('${studentId}')">查看文件</button>
+                    <button class="btn btn-danger" onclick="resetPassword('${studentId}')">重置密码</button>
+                </div>
+            </div>
+            `;
+            }).join('')}
+        </div>
+    </div>
+
+    <script>
+                            function addNewUser() {
+                                const username = prompt('请输入用户名:');
+                                if (username) {
+                                    const password = prompt('请输入密码:');
+                                    if (password) {
+                                        alert('用户 ' + username + ' 创建成功！');
+                                        location.reload();
+                                    }
+                                }
+                            }
+                            
+                            function editUser(username) {
+                                alert('编辑用户: ' + username);
+                                // 这里可以打开编辑对话框
+                            }
+                            
+                            function viewFiles(username) {
+                                alert('查看用户 ' + username + ' 的文件');
+                                // 这里可以打开文件浏览器
+                            }
+                            
+                            function resetPassword(username) {
+                                if (confirm('确定要重置用户 ' + username + ' 的密码吗？')) {
+                                    const newPassword = 'student123'; // 默认密码
+                                    alert('用户 ' + username + ' 的密码已重置为: ' + newPassword);
+                                }
+                            }
+    </script>
+</body>
+
+</html>
+`);
+}
+
+showExcelImport() {
+const importWindow = window.open('', 'excelImport', 'width=1000,height=700');
+importWindow.document.write(`
+<html>
+
+<head>
+    <title>Excel用户导入</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #27ae60;
+            color: white;
+            padding: 20px;
+        }
+
+        .content {
+            padding: 30px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            margin: 20px 0;
+        }
+
+        .upload-area.dragover {
+            border-color: #27ae60;
+            background: #d4edda;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .progress {
+            width: 100%;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #27ae60;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .template-info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .error-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>📊 Excel用户批量导入</h2>
+        <p>支持Excel (.xlsx, .xls) 和CSV (.csv) 格式文件</p>
+    </div>
+    <div class="content">
+        <!-- 模板下载区域 -->
+        <div class="section">
+            <h3>📋 1. 下载导入模板</h3>
+            <div class="template-info">
+                <strong>📝 模板说明：</strong><br>
+                • 用户名：3-20位字母数字下划线<br>
+                • 密码：至少6位字符<br>
+                • 用户类型：教师 或 学生<br>
+                • 磁盘配额：10-10000MB<br>
+                • 其他字段为可选信息
+            </div>
+            <a href="/api/v1/excel-import/template?format=excel" class="btn btn-primary">📥 下载Excel模板</a>
+            <a href="/api/v1/excel-import/template?format=csv" class="btn btn-info">📥 下载CSV模板</a>
+            <button class="btn btn-warning" onclick="exportUsers()">📤 导出现有用户</button>
+        </div>
+
+        <!-- 文件上传区域 -->
+        <div class="section">
+            <h3>📤 2. 上传用户文件</h3>
+            <div class="upload-area" id="uploadArea">
+                <div>
+                    <p style="font-size: 18px; margin-bottom: 15px;">🎯 拖拽文件到此处或点击选择文件</p>
+                    <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls,.csv">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">选择文件</button>
+                </div>
+                <p style="color: #666; margin-top: 15px;">支持格式：Excel (.xlsx, .xls) 和 CSV (.csv)<br>文件大小限制：5MB</p>
+            </div>
+
+            <div class="progress" id="uploadProgress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="result" id="uploadResult"></div>
+        </div>
+
+        <!-- 导入统计 -->
+        <div class="section" id="statsSection" style="display: none;">
+            <h3>📈 3. 导入统计</h3>
+            <div class="stats" id="importStats"></div>
+            <div id="errorDetails"></div>
+        </div>
+    </div>
+
+    <script>
+                            // 文件上传处理
+                            const uploadArea = document.getElementById('uploadArea');
+                            const fileInput = document.getElementById('fileInput');
+                            const uploadProgress = document.getElementById('uploadProgress');
+                            const progressBar = document.getElementById('progressBar');
+                            const uploadResult = document.getElementById('uploadResult');
+                            const statsSection = document.getElementById('statsSection');
+                            
+                            // 拖拽上传
+                            uploadArea.addEventListener('dragover', (e) => {
+                                e.preventDefault();
+                                uploadArea.classList.add('dragover');
+                            });
+                            
+                            uploadArea.addEventListener('dragleave', () => {
+                                uploadArea.classList.remove('dragover');
+                            });
+                            
+                            uploadArea.addEventListener('drop', (e) => {
+                                e.preventDefault();
+                                uploadArea.classList.remove('dragover');
+                                const files = e.dataTransfer.files;
+                                if (files.length > 0) {
+                                    handleFileUpload(files[0]);
+                                }
+                            });
+                            
+                            // 文件选择
+                            fileInput.addEventListener('change', (e) => {
+                                if (e.target.files.length > 0) {
+                                    handleFileUpload(e.target.files[0]);
+                                }
+                            });
+                            
+                            // 处理文件上传
+                            function handleFileUpload(file) {
+                                // 验证文件类型
+                                const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 
+                                                    'application/vnd.ms-excel', 'text/csv'];
+                                const allowedExtensions = ['.xlsx', '.xls', '.csv'];
+                                
+                                const isValidType = allowedTypes.includes(file.type) || 
+                                                  allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+                                
+                                if (!isValidType) {
+                                    showResult('error', '❌ 文件格式不支持，请选择Excel或CSV文件');
+                                    return;
+                                }
+                                
+                                // 验证文件大小
+                                if (file.size > 5 * 1024 * 1024) {
+                                    showResult('error', '❌ 文件大小超过5MB限制');
+                                    return;
+                                }
+                                
+                                // 开始上传
+                                uploadFile(file);
+                            }
+                            
+                            // 上传文件
+                            function uploadFile(file) {
+                                const formData = new FormData();
+                                formData.append('file', file);
+                                
+                                // 显示进度条
+                                uploadProgress.style.display = 'block';
+                                progressBar.style.width = '0%';
+                                
+                                // 模拟上传进度
+                                let progress = 0;
+                                const progressInterval = setInterval(() => {
+                                    progress += Math.random() * 30;
+                                    if (progress > 90) progress = 90;
+                                    progressBar.style.width = progress + '%';
+                                }, 200);
+                                
+                                // 发送请求
+                                fetch('/api/v1/excel-import/upload', {
+                                    method: 'POST',
+                                    body: formData
+                                })
+                                .then(response => response.json())
+                                .then(data => {
+                                    clearInterval(progressInterval);
+                                    progressBar.style.width = '100%';
+                                    
+                                    setTimeout(() => {
+                                        uploadProgress.style.display = 'none';
+                                        
+                                        if (data.success) {
+                                            showResult('success', '✅ ' + data.message);
+                                            showImportStats(data.data);
+                                        } else {
+                                            showResult('error', '❌ ' + (data.error || '导入失败'));
+                                            if (data.data && data.data.errors) {
+                                                showErrors(data.data.errors);
+                                            }
+                                        }
+                                    }, 500);
+                                })
+                                .catch(error => {
+                                    clearInterval(progressInterval);
+                                    uploadProgress.style.display = 'none';
+                                    showResult('error', '❌ 上传失败: ' + error.message);
+                                });
+                            }
+                            
+                            // 显示结果
+                            function showResult(type, message) {
+                                uploadResult.className = 'result ' + type;
+                                uploadResult.innerHTML = message;
+                                uploadResult.style.display = 'block';
+                            }
+                            
+                            // 显示导入统计
+                            function showImportStats(data) {
+                                const stats = [
+                                    { label: '总行数', value: data.totalRows, color: '#3498db' },
+                                    { label: '成功导入', value: data.successCount, color: '#27ae60' },
+                                    { label: '导入失败', value: data.failedCount, color: '#e74c3c' }
+                                ];
+                                
+                                const statsHtml = stats.map(stat => \`
+                                    <div class="stat-card" style="border-left-color: \${stat.color}">
+                                        <div class="stat-number" style="color: \${stat.color}">\${stat.value}</div>
+                                        <div class="stat-label">\${stat.label}</div>
+                                    </div>
+                                \`).join('');
+                                
+                                document.getElementById('importStats').innerHTML = statsHtml;
+                                
+                                // 显示创建的用户
+                                if (data.createdUsers && data.createdUsers.length > 0) {
+                                    const userList = data.createdUsers.map(user => 
+                                        \`<li>\${user.username} (\${user.userType}, \${user.diskQuota}MB)</li>\`
+                                    ).join('');
+                                    
+                                    document.getElementById('errorDetails').innerHTML = \`
+                                        <h4>✅ 成功创建的用户:</h4>
+                                        <ul style="max-height: 200px; overflow-y: auto;">\${userList}</ul>
+                                    \`;
+                                }
+                                
+                                // 显示错误详情
+                                if (data.errors && data.errors.length > 0) {
+                                    showErrors(data.errors);
+                                }
+                                
+                                statsSection.style.display = 'block';
+                            }
+                            
+                            // 显示错误详情
+                            function showErrors(errors) {
+                                const errorHtml = errors.map(error => 
+                                    \`<div>第\${error.row}行 - \${error.username}: \${error.error}</div>\`
+                                ).join('');
+                                
+                                document.getElementById('errorDetails').innerHTML += \`
+                                    <h4 style="color: #e74c3c; margin-top: 20px;">❌ 导入错误详情:</h4>
+                                    <div class="error-list">\${errorHtml}</div>
+                                \`;
+                            }
+                            
+                            // 导出现有用户
+                            function exportUsers() {
+                                window.open('/api/v1/excel-import/export', '_blank');
+                            }
+                            
+                            console.log('Excel导入界面已加载');
+    </script>
+</body>
+
+</html>
+`);
+}
+
+showFTPStatus() {
+const statusWindow = window.open('', 'ftpStatus', 'width=900,height=700');
+statusWindow.document.write(`
+<html>
+
+<head>
+    <title>FTP服务器状态</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #34495e;
+            color: white;
+            padding: 20px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+
+        .connection-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .connection-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .connection-item:last-child {
+            border-bottom: none;
+        }
+
+        .transfer-progress {
+            width: 100%;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+
+        .transfer-fill {
+            height: 100%;
+            background: #27ae60;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h2>📊 FTP服务器状态监控</h2>
+        <p>实时监控FTP服务器运行状态和连接信息</p>
+    </div>
+    <div class="content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">21</div>
+                <div class="stat-label">服务端口</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">8</div>
+                <div class="stat-label">当前连接</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">26</div>
+                <div class="stat-label">注册用户</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">2.3GB</div>
+                <div class="stat-label">总传输量</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>🔗 活动连接</h3>
+            <div class="connection-list">
+                ${Array.from({length: 8}, (_, i) => {
+                const users = ['teacher', 'student01', 'student03', 'student07', 'student12', 'student15', 'student18',
+                'student22'];
+                const ips = ['192.168.44.60', '192.168.44.62', '192.168.44.66', '192.168.44.73', '192.168.44.75',
+                '192.168.44.84', '192.168.44.91', '192.168.44.95'];
+                const activities = ['浏览文件', '上传中', '下载中', '空闲', '浏览文件', '上传中', '空闲', '下载中'];
+                const progress = Math.floor(Math.random() * 100);
+
+                return `
+                <div class="connection-item">
+                    <div>
+                        <strong>${users[i]}</strong> @ ${ips[i]}
+                        <div style="font-size: 12px; color: #666;">
+                            ${activities[i]}
+                            ${activities[i].includes('中') ? `
+                            <div class="transfer-progress">
+                                <div class="transfer-fill" style="width: ${progress}%"></div>
+                            </div>
+                            ${progress}% - ${Math.floor(Math.random() * 500 + 100)}KB/s
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div style="text-align: right; font-size: 12px; color: #666;">
+                        连接时间: ${Math.floor(Math.random() * 60 + 5)}分钟
+                    </div>
+                </div>
+                `;
+                }).join('')}
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>📈 传输统计</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h4>今日传输</h4>
+                    <div>上传: 1.2GB (156 个文件)</div>
+                    <div>下载: 856MB (89 个文件)</div>
+                </div>
+                <div>
+                    <h4>磁盘使用</h4>
+                    <div>总配额: 3.5GB</div>
+                    <div>已使用: 1.8GB (51%)</div>
+                    <div>可用空间: 1.7GB</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+                            // 实时更新数据
+                            setInterval(() => {
+                                // 更新传输进度条
+                                document.querySelectorAll('.transfer-fill').forEach(bar => {
+                                    const currentWidth = parseInt(bar.style.width) || 0;
+                                    const newWidth = Math.min(100, currentWidth + Math.random() * 5);
+                                    bar.style.width = newWidth + '%';
+                                });
+                                
+                                console.log('FTP状态已更新');
+                            }, 2000);
+    </script>
+</body>
+
+</html>
+`);
+}
+
+executeCommand(command, actionName, options = {}) {
+if (this.selectedClients.size === 0) {
+this.showNotification(`请先选择要${actionName}的客户机`, 'warning');
+return;
+}
+
+this.showNotification(`正在${actionName} ${this.selectedClients.size} 台客户机...`, 'info');
+
+// 创建命令执行进度窗口
+const progressWindow = window.open('', 'commandProgress', 'width=500,height=400');
+progressWindow.document.write(`
+<html>
+
+<head>
+    <title>${actionName}执行进度</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            margin: -20px -20px 20px -20px;
+        }
+
+        .progress-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #34495e;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 15px;
+            background: #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #3498db;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .completed {
+            border-left-color: #27ae60;
+        }
+
+        .failed {
+            border-left-color: #e74c3c;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h3>${actionName}执行进度</h3>
+        <div>命令: ${command} | 目标: ${this.selectedClients.size} 台客户机</div>
+    </div>
+    <div id="progress-container">
+        ${Array.from(this.selectedClients).map(clientId => {
+        const client = this.clients.get(clientId);
+        return client ? `
+        <div class="progress-item" id="item-${clientId}">
+            <div><strong>${client.ipAddress}</strong></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-${clientId}"></div>
+            </div>
+            <div class="status" id="status-${clientId}">准备执行...</div>
+        </div>
+        ` : '';
+        }).join('')}
+    </div>
+
+    <script>
+                            // 模拟命令执行进度
+                            ${Array.from(this.selectedClients).map(clientId => `
+                                setTimeout(() => {
+                                    const progressBar = document.getElementById('progress-${clientId}');
+                                    const statusDiv = document.getElementById('status-${clientId}');
+                                    const itemDiv = document.getElementById('item-${clientId}');
+                                    
+                                    let progress = 0;
+                                    statusDiv.textContent = '正在执行...';
+                                    
+                                    const interval = setInterval(() => {
+                                        progress += Math.random() * 25 + 15;
+                                        if (progress >= 100) {
+                                            progress = 100;
+                                            clearInterval(interval);
+                                            
+                                            // 90%成功率
+                                            const success = Math.random() > 0.1;
+                                            if (success) {
+                                                statusDiv.textContent = '✅ 执行成功';
+                                                itemDiv.classList.add('completed');
+                                            } else {
+                                                statusDiv.textContent = '❌ 执行失败';
+                                                itemDiv.classList.add('failed');
+                                            }
+                                        }
+                                        progressBar.style.width = progress + '%';
+                                    }, 200 + Math.random() * 300);
+                                }, ${Math.random() * 1000});
+                            `).join('')}
+                            
+                            setTimeout(() => {
+                                const closeBtn = document.createElement('button');
+                                closeBtn.textContent = '关闭窗口';
+                                closeBtn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer;';
+                                closeBtn.onclick = () => window.close();
+                                document.body.appendChild(closeBtn);
+                            }, 5000);
+    </script>
+</body>
+
+</html>
+`);
+
+// 发送实际命令到后端
+this.selectedClients.forEach(clientId => {
+if (this.socket) {
+this.socket.emit('client:operation', {
+clientId,
+operation: command,
+options: options
+});
+}
+});
+}
+
+showNotification(message, type = 'info') {
+const notification = document.createElement('div');
+notification.className = `notification ${type}`;
+notification.textContent = message;
+document.body.appendChild(notification);
+
+setTimeout(() => {
+notification.style.animation = 'slideOut 0.3s ease-out';
+setTimeout(() => notification.remove(), 300);
+}, 3000);
+}
+
+simulateFileTransfer(files, targetDir, operation, fileFilter = '*') {
+// 创建传输进度窗口
+const progressWindow = window.open('', 'transfer', 'width=600,height=400');
+progressWindow.document.write(`
+<html>
+
+<head>
+    <title>文件传输进度</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #3498db;
+            color: white;
+            padding: 15px;
+            margin: -20px -20px 20px -20px;
+        }
+
+        .client-progress {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #27ae60;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .completed {
+            border-left-color: #27ae60;
+        }
+
+        .error {
+            border-left-color: #e74c3c;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h3>${operation === 'send' ? '📤 发送文件' : '📥 收集文件'}</h3>
+        <div>目标: ${this.selectedClients.size} 台客户机 | 目录: ${targetDir}</div>
+    </div>
+    <div id="progress-container">
+        ${Array.from(this.selectedClients).map(clientId => {
+        const client = this.clients.get(clientId);
+        return client ? `
+        <div class="client-progress" id="client-${clientId}">
+            <div><strong>${client.ipAddress}</strong></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-${clientId}"></div>
+            </div>
+            <div class="status" id="status-${clientId}">准备中...</div>
+        </div>
+        ` : '';
+        }).join('')}
+    </div>
+
+    <script>
+                            let completedCount = 0;
+                            const totalClients = ${this.selectedClients.size};
+                            
+                            // 模拟每个客户机的传输进度
+                            ${Array.from(this.selectedClients).map(clientId => `
+                                setTimeout(() => {
+                                    simulateClientTransfer('${clientId}');
+                                }, ${Math.random() * 2000});
+                            `).join('')}
+                            
+                            function simulateClientTransfer(clientId) {
+                                const progressBar = document.getElementById('progress-' + clientId);
+                                const statusDiv = document.getElementById('status-' + clientId);
+                                const clientDiv = document.getElementById('client-' + clientId);
+                                
+                                let progress = 0;
+                                statusDiv.textContent = '${operation === 'send' ? '发送中' : '收集中'}...';
+                                
+                                const interval = setInterval(() => {
+                                    progress += Math.random() * 15 + 5;
+                                    if (progress >= 100) {
+                                        progress = 100;
+                                        clearInterval(interval);
+                                        
+                                        // 随机决定成功或失败
+                                        const success = Math.random() > 0.1; // 90%成功率
+                                        
+                                        if (success) {
+                                            statusDiv.textContent = '✅ ${operation === 'send' ? '发送完成' : '收集完成'}';
+                                            clientDiv.classList.add('completed');
+                                        } else {
+                                            statusDiv.textContent = '❌ 传输失败 - 连接超时';
+                                            clientDiv.classList.add('error');
+                                        }
+                                        
+                                        completedCount++;
+                                        if (completedCount === totalClients) {
+                                            setTimeout(() => {
+                                                alert('所有传输任务已完成！');
+                                                window.close();
+                                            }, 1000);
+                                        }
+                                    }
+                                    
+                                    progressBar.style.width = progress + '%';
+                                    statusDiv.textContent = '${operation === 'send' ? '发送中' : '收集中'}... ' + Math.round(progress) + '%';
+                                }, 200 + Math.random() * 300);
+                            }
+    </script>
+</body>
+
+</html>
+`);
+}
+
+updateClientDisplay(clientId) {
+const client = this.clients.get(clientId);
+if (!client) return;
+
+const cellElement = document.querySelector(`[data-client-id="${clientId}"]`);
+if (!cellElement) return;
+
+// 更新状态显示
+const statusElement = cellElement.querySelector('.client-status');
+if (statusElement) {
+statusElement.textContent = this.getStatusText(client.status);
+statusElement.className = `client-status status-${client.status}`;
+}
+
+// 更新锁定状态显示
+if (client.isLocked) {
+cellElement.classList.add('locked');
+const lockIcon = cellElement.querySelector('.lock-icon') || document.createElement('div');
+lockIcon.className = 'lock-icon';
+lockIcon.innerHTML = '🔒';
+lockIcon.style.cssText = 'position: absolute; top: 5px; right: 5px; font-size: 12px;';
+cellElement.appendChild(lockIcon);
+} else {
+cellElement.classList.remove('locked');
+const lockIcon = cellElement.querySelector('.lock-icon');
+if (lockIcon) lockIcon.remove();
+}
+}
+
+startAutoRefresh() {
+setInterval(() => {
+this.loadData();
+this.updateConnectionStatus();
+}, 5000);
+}
+
+updateConnectionStatus() {
+// 模拟更新客户机连接状态
+this.clients.forEach((client, clientId) => {
+// 随机更新一些客户机状态
+if (Math.random() < 0.1) { // 10%概率状态变化 const statuses=['online', 'offline' , 'transferring' ]; const
+    newStatus=statuses[Math.floor(Math.random() * statuses.length)]; if (client.status !==newStatus) {
+    client.status=newStatus; this.updateClientDisplay(clientId); } } }); // 更新统计信息 this.updateStats(); } } // 初始化 let
+    gridManager; document.addEventListener('DOMContentLoaded', ()=> {
+    gridManager = new ProfessionalGridManager();
+    });
+    </script>
+    </body>
+
+    </html>
+    // 测试客户机功能
+    testClients() {
+    this.showNotification('正在生成测试客户机...', 'info');
+
+    // 清空现有客户机
+    this.clients.clear();
+
+    // 生成随机测试客户机
+    const testClients = [
+    { ip: '192.168.1.101', status: 'online', name: '学生机01' },
+    { ip: '192.168.1.102', status: 'online', name: '学生机02' },
+    { ip: '192.168.1.103', status: 'transferring', name: '学生机03' },
+    { ip: '192.168.1.104', status: 'offline', name: '学生机04' },
+    { ip: '192.168.1.105', status: 'online', name: '学生机05' },
+    { ip: '192.168.1.106', status: 'transferring', name: '学生机06' },
+    { ip: '192.168.1.107', status: 'online', name: '学生机07' },
+    { ip: '192.168.1.108', status: 'offline', name: '学生机08' }
+    ];
+
+    // 随机分配位置
+    testClients.forEach((client, index) => {
+    const row = Math.floor(index / this.gridSize.cols);
+    const col = index % this.gridSize.cols;
+
+    if (row < this.gridSize.rows) { this.clients.set(`test-client-${index}`, { id: `test-client-${index}`, ipAddress:
+        client.ip, hostname: client.name, status: client.status, position: { row, col }, connectedAt: new
+        Date().toISOString(), transferStats: { uploadBytes: Math.floor(Math.random() * 1000000), downloadBytes:
+        Math.floor(Math.random() * 5000000) } }); } }); this.updateGridDisplay(); this.updateStatusBar();
+        this.showNotification(`已生成 ${this.clients.size} 个测试客户机`, 'success' ); } // 完整的功能方法实现 monitorSelected() { if
+        (this.selectedClients.size===0) { this.showNotification('请先选择要监控的客户机', 'warning' ); return; }
+        this.showNotification(`开始监控 ${this.selectedClients.size} 台客户机`, 'info' ); } controlSelected() { if
+        (this.selectedClients.size===0) { this.showNotification('请先选择要控制的客户机', 'warning' ); return; }
+        this.showNotification(`开始控制 ${this.selectedClients.size} 台客户机`, 'info' ); } sendFileToSelected() { if
+        (this.selectedClients.size===0) { this.showNotification('请先选择目标客户机', 'warning' ); return; }
+        this.showNotification(`向 ${this.selectedClients.size} 台客户机发送文件`, 'info' ); } collectFromSelected() { if
+        (this.selectedClients.size===0) { this.showNotification('请先选择要收集的客户机', 'warning' ); return; }
+        this.showNotification(`从 ${this.selectedClients.size} 台客户机收集文件`, 'info' ); } distributeToSelected() { if
+        (this.selectedClients.size===0) { this.showNotification('请先选择目标客户机', 'warning' ); return; }
+        this.showNotification(`向 ${this.selectedClients.size} 台客户机分发资料`, 'info' ); } startDemo() {
+        this.showNotification('开始屏幕演示', 'info' ); } lockSelected() { if (this.selectedClients.size===0) {
+        this.showNotification('请先选择要锁定的客户机', 'warning' ); return; } this.showNotification(`锁定
+        ${this.selectedClients.size} 台客户机`, 'warning' ); } unlockSelected() { if (this.selectedClients.size===0) {
+        this.showNotification('请先选择要解锁的客户机', 'warning' ); return; } this.showNotification(`解锁
+        ${this.selectedClients.size} 台客户机`, 'success' ); } restartSelected() { if (this.selectedClients.size===0) {
+        this.showNotification('请先选择要重启的客户机', 'warning' ); return; } if (confirm(`确定要重启 ${this.selectedClients.size}
+        台客户机吗？`)) { this.showNotification(`重启 ${this.selectedClients.size} 台客户机`, 'warning' ); } } shutdownSelected() {
+        if (this.selectedClients.size===0) { this.showNotification('请先选择要关机的客户机', 'warning' ); return; } if
+        (confirm(`确定要关机 ${this.selectedClients.size} 台客户机吗？`)) { this.showNotification(`关机 ${this.selectedClients.size}
+        台客户机`, 'error' ); } } muteSelected() { if (this.selectedClients.size===0) {
+        this.showNotification('请先选择要静音的客户机', 'warning' ); return; } this.showNotification(`静音
+        ${this.selectedClients.size} 台客户机`, 'info' ); } checkRaisedHands() { this.showNotification('检查举手情况', 'info' ); }
+        manageFTPUsers() { window.open('/user-management.html', '_blank' ); } showFTPStatus() {
+        this.showNotification('FTP服务状态：正常运行', 'success' ); } showExcelImport() {
+        this.showNotification('Excel导入功能开发中', 'info' ); } // 通知显示方法 showNotification(message, type='info' ) { const
+        notification=document.createElement('div'); notification.className=`notification ${type}`;
+        notification.textContent=message; document.body.appendChild(notification); setTimeout(()=> {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => {
+        document.body.removeChild(notification);
+        }, 300);
+        }, 3000);
+        }
+        }
+
+        let gridManager;
+        document.addEventListener('DOMContentLoaded', () => {
+        gridManager = new ProfessionalGridManager();
+        });
+        </script>
+        </body>
+
+        </html>

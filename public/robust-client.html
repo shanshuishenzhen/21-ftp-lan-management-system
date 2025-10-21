@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP教室客户机 - 强化连接版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #28a745;
+        }
+
+        .status-dot.connecting {
+            background: #ffc107;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .left-panel {
+            width: 350px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .right-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .panel-section {
+            margin-bottom: 25px;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 6px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .info-value {
+            color: #333;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            margin: 3px;
+            width: calc(100% - 6px);
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .log-area {
+            background: #2d3748;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 12px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Consolas', monospace;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .log-entry {
+            margin: 2px 0;
+            padding: 2px 0;
+        }
+
+        .log-success {
+            color: #68d391;
+        }
+
+        .log-error {
+            color: #fc8181;
+        }
+
+        .log-warning {
+            color: #f6e05e;
+        }
+
+        .log-info {
+            color: #63b3ed;
+        }
+
+        .connection-panel {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+        }
+
+        .server-list {
+            margin: 10px 0;
+        }
+
+        .server-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .server-item:hover {
+            background: #e9ecef;
+        }
+
+        .server-item.active {
+            background: #cce5ff;
+            border-color: #007bff;
+        }
+
+        .server-status {
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: white;
+        }
+
+        .status-online {
+            background: #28a745;
+        }
+
+        .status-offline {
+            background: #dc3545;
+        }
+
+        .status-testing {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        .notification.info {
+            background: #17a2b8;
+        }
+
+        .notification.warning {
+            background: #ffc107;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔗 FTP教室客户机 - 强化连接版</h1>
+        <div class="connection-status">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">初始化中...</span>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="left-panel">
+            <div class="panel-section">
+                <div class="panel-title">🌐 连接管理</div>
+                <div class="connection-panel">
+                    <div class="server-list" id="server-list">
+                        <!-- 服务器列表将动态生成 -->
+                    </div>
+                    <button class="btn btn-success" onclick="scanServers()">🔍 扫描服务器</button>
+                    <button class="btn" onclick="connectToSelected()">🔗 连接选中服务器</button>
+                    <button class="btn btn-warning" onclick="forceReconnect()">🔄 强制重连</button>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">📊 客户机信息</div>
+                <div class="info-item">
+                    <span class="info-label">客户机IP:</span>
+                    <span class="info-value" id="client-ip">检测中...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">主机名:</span>
+                    <span class="info-value" id="hostname">检测中...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">当前服务器:</span>
+                    <span class="info-value" id="current-server">未连接</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">连接时间:</span>
+                    <span class="info-value" id="connect-time">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">连接状态:</span>
+                    <span class="info-value" id="connection-status">离线</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">重连次数:</span>
+                    <span class="info-value" id="retry-count">0</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">🔧 客户机操作</div>
+                <button class="btn btn-success" onclick="raiseHand()" id="raise-hand-btn" disabled>
+                    ✋ 举手求助
+                </button>
+                <button class="btn" onclick="sendMessage()" id="send-message-btn" disabled>
+                    💬 发送消息
+                </button>
+                <button class="btn btn-warning" onclick="testConnection()" id="test-btn">
+                    🧪 测试连接
+                </button>
+                <button class="btn btn-danger" onclick="resetClient()">
+                    🔄 重置客户机
+                </button>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="panel-section">
+                <div class="panel-title">📝 连接日志</div>
+                <div class="log-area" id="log-area">
+                    <div class="log-entry log-info">[系统] 强化连接客户机启动中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class RobustClient {
+            constructor() {
+                this.isConnected = false;
+                this.clientId = this.generateClientId();
+                this.currentServer = null;
+                this.retryCount = 0;
+                this.maxRetries = 10;
+                this.retryInterval = 5000;
+                this.heartbeatInterval = null;
+                this.reconnectTimeout = null;
+                
+                // 预定义服务器列表
+                this.serverList = [
+                    { host: '192.168.1.208', port: 8080, name: 'FTP教室服务器' },
+                    { host: 'localhost', port: 8080, name: '本地服务器' },
+                    { host: '192.168.1.1', port: 8080, name: '网关服务器' },
+                    { host: '192.168.0.208', port: 8080, name: '备用服务器' }
+                ];
+                
+                this.init();
+            }
+
+            generateClientId() {
+                return 'ROBUST_CLIENT_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            async init() {
+                this.log('系统启动', '强化连接客户机初始化...', 'info');
+                
+                // 获取客户机信息
+                await this.detectClientInfo();
+                
+                // 渲染服务器列表
+                this.renderServerList();
+                
+                // 开始自动连接流程
+                await this.autoConnect();
+            }
+
+            async detectClientInfo() {
+                try {
+                    // 检测客户机IP
+                    const ip = await this.detectClientIP();
+                    document.getElementById('client-ip').textContent = ip;
+                    
+                    // 生成主机名
+                    const hostname = this.generateHostname();
+                    document.getElementById('hostname').textContent = hostname;
+                    
+                    this.log('信息检测', `客户机信息: ${ip} / ${hostname}`, 'success');
+                } catch (error) {
+                    this.log('信息检测', `检测失败: ${error.message}`, 'error');
+                    document.getElementById('client-ip').textContent = '192.168.1.18';
+                    document.getElementById('hostname').textContent = 'CLIENT-UNKNOWN';
+                }
+            }
+
+            async detectClientIP() {
+                // 方法1: 从URL推测
+                const hostname = window.location.hostname;
+                if (hostname && hostname !== 'localhost' && this.isValidIP(hostname)) {
+                    // 如果访问的是192.168.1.208，客户机可能是192.168.1.18
+                    if (hostname === '192.168.1.208') {
+                        return '192.168.1.18';
+                    }
+                    // 其他情况，修改最后一段
+                    const parts = hostname.split('.');
+                    if (parts.length === 4) {
+                        return `${parts[0]}.${parts[1]}.${parts[2]}.18`;
+                    }
+                }
+                
+                // 方法2: 默认IP
+                return '192.168.1.18';
+            }
+
+            generateHostname() {
+                const timestamp = Date.now().toString().slice(-4);
+                const platform = navigator.platform.includes('Win') ? 'WIN' : 'PC';
+                return `CLIENT-${platform}-${timestamp}`;
+            }
+
+            isValidIP(ip) {
+                const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+                return ipRegex.test(ip) && ip.split('.').every(part => parseInt(part) <= 255);
+            }
+
+            renderServerList() {
+                const serverListDiv = document.getElementById('server-list');
+                serverListDiv.innerHTML = '';
+                
+                this.serverList.forEach((server, index) => {
+                    const serverDiv = document.createElement('div');
+                    serverDiv.className = 'server-item';
+                    serverDiv.onclick = () => this.selectServer(index);
+                    
+                    serverDiv.innerHTML = `
+                        <div>
+                            <div style="font-weight: bold;">${server.name}</div>
+                            <div style="font-size: 12px; color: #666;">${server.host}:${server.port}</div>
+                        </div>
+                        <div class="server-status status-offline" id="server-status-${index}">离线</div>
+                    `;
+                    
+                    serverListDiv.appendChild(serverDiv);
+                });
+            }
+
+            selectServer(index) {
+                // 移除其他选中状态
+                document.querySelectorAll('.server-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // 添加选中状态
+                document.querySelectorAll('.server-item')[index].classList.add('active');
+                
+                this.selectedServerIndex = index;
+                this.log('服务器选择', `选中服务器: ${this.serverList[index].name}`, 'info');
+            }
+
+            async scanServers() {
+                this.log('服务器扫描', '开始扫描可用服务器...', 'info');
+                
+                for (let i = 0; i < this.serverList.length; i++) {
+                    const server = this.serverList[i];
+                    const statusElement = document.getElementById(`server-status-${i}`);
+                    
+                    statusElement.textContent = '测试中';
+                    statusElement.className = 'server-status status-testing';
+                    
+                    try {
+                        const isOnline = await this.testServer(server);
+                        if (isOnline) {
+                            statusElement.textContent = '在线';
+                            statusElement.className = 'server-status status-online';
+                            this.log('服务器扫描', `${server.name} 在线`, 'success');
+                        } else {
+                            statusElement.textContent = '离线';
+                            statusElement.className = 'server-status status-offline';
+                            this.log('服务器扫描', `${server.name} 离线`, 'warning');
+                        }
+                    } catch (error) {
+                        statusElement.textContent = '错误';
+                        statusElement.className = 'server-status status-offline';
+                        this.log('服务器扫描', `${server.name} 测试失败: ${error.message}`, 'error');
+                    }
+                    
+                    // 添加延迟避免过快请求
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
+                this.log('服务器扫描', '扫描完成', 'info');
+            }
+
+            async testServer(server) {
+                const url = `http://${server.host}:${server.port}/health`;
+                try {
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        timeout: 3000,
+                        signal: AbortSignal.timeout(3000)
+                    });
+                    return response.ok;
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            async autoConnect() {
+                this.log('自动连接', '开始自动连接流程...', 'info');
+                
+                // 首先扫描服务器
+                await this.scanServers();
+                
+                // 找到第一个在线的服务器
+                for (let i = 0; i < this.serverList.length; i++) {
+                    const statusElement = document.getElementById(`server-status-${i}`);
+                    if (statusElement.textContent === '在线') {
+                        this.selectServer(i);
+                        await this.connectToSelected();
+                        return;
+                    }
+                }
+                
+                // 如果没有找到在线服务器，尝试连接默认服务器
+                this.log('自动连接', '未找到在线服务器，尝试连接默认服务器', 'warning');
+                this.selectServer(0);
+                await this.connectToSelected();
+            }
+
+            async connectToSelected() {
+                if (this.selectedServerIndex === undefined) {
+                    this.showNotification('请先选择一个服务器', 'warning');
+                    return;
+                }
+                
+                const server = this.serverList[this.selectedServerIndex];
+                await this.connectToServer(server);
+            }
+
+            async connectToServer(server) {
+                if (this.isConnected) {
+                    this.disconnect();
+                }
+                
+                this.updateStatus('connecting', '连接中...');
+                this.log('连接尝试', `正在连接到 ${server.name} (${server.host}:${server.port})`, 'info');
+                
+                try {
+                    // 测试服务器健康状态
+                    const healthUrl = `http://${server.host}:${server.port}/health`;
+                    const healthResponse = await fetch(healthUrl, {
+                        timeout: 5000,
+                        signal: AbortSignal.timeout(5000)
+                    });
+                    
+                    if (!healthResponse.ok) {
+                        throw new Error(`服务器健康检查失败: ${healthResponse.status}`);
+                    }
+                    
+                    const healthData = await healthResponse.json();
+                    this.log('健康检查', `服务器状态: ${healthData.status}`, 'success');
+                    
+                    // 设置当前服务器
+                    this.currentServer = server;
+                    document.getElementById('current-server').textContent = `${server.name} (${server.host}:${server.port})`;
+                    
+                    // 注册客户机
+                    await this.registerClient();
+                    
+                    // 连接成功
+                    this.isConnected = true;
+                    this.retryCount = 0;
+                    document.getElementById('retry-count').textContent = '0';
+                    document.getElementById('connect-time').textContent = new Date().toLocaleString();
+                    
+                    this.updateStatus('connected', '已连接');
+                    this.enableButtons();
+                    this.startHeartbeat();
+                    
+                    this.log('连接成功', `已连接到 ${server.name}`, 'success');
+                    this.showNotification(`成功连接到 ${server.name}`, 'success');
+                    
+                } catch (error) {
+                    this.log('连接失败', `连接 ${server.name} 失败: ${error.message}`, 'error');
+                    this.updateStatus('disconnected', '连接失败');
+                    this.scheduleReconnect();
+                }
+            }
+
+            async registerClient() {
+                try {
+                    const clientData = {
+                        clientId: this.clientId,
+                        ipAddress: document.getElementById('client-ip').textContent,
+                        hostname: document.getElementById('hostname').textContent,
+                        username: 'student01',
+                        status: 'online'
+                    };
+
+                    const url = `http://${this.currentServer.host}:${this.currentServer.port}/api/v1/clients/register`;
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(clientData),
+                        timeout: 5000,
+                        signal: AbortSignal.timeout(5000)
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.log('客户机注册', '注册成功', 'success');
+                    } else {
+                        this.log('客户机注册', '注册失败，但连接正常', 'warning');
+                    }
+                } catch (error) {
+                    this.log('客户机注册', `注册失败: ${error.message}`, 'warning');
+                }
+            }
+
+            startHeartbeat() {
+                if (this.heartbeatInterval) {
+                    clearInterval(this.heartbeatInterval);
+                }
+                
+                this.heartbeatInterval = setInterval(async () => {
+                    if (this.isConnected && this.currentServer) {
+                        try {
+                            const url = `http://${this.currentServer.host}:${this.currentServer.port}/api/v1/clients/heartbeat`;
+                            const response = await fetch(url, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    clientId: this.clientId,
+                                    status: 'online',
+                                    timestamp: new Date().toISOString()
+                                }),
+                                timeout: 3000,
+                                signal: AbortSignal.timeout(3000)
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('心跳失败');
+                            }
+                        } catch (error) {
+                            this.log('心跳检测', '心跳失败，连接可能中断', 'error');
+                            this.handleConnectionLoss();
+                        }
+                    }
+                }, 10000); // 每10秒发送心跳
+            }
+
+            handleConnectionLoss() {
+                if (this.isConnected) {
+                    this.isConnected = false;
+                    this.updateStatus('disconnected', '连接中断');
+                    this.disableButtons();
+                    this.log('连接中断', '检测到连接中断，准备重连', 'warning');
+                    this.scheduleReconnect();
+                }
+            }
+
+            scheduleReconnect() {
+                if (this.retryCount >= this.maxRetries) {
+                    this.log('重连失败', `已达到最大重连次数 (${this.maxRetries})`, 'error');
+                    this.showNotification('连接失败，请手动重试', 'error');
+                    return;
+                }
+                
+                this.retryCount++;
+                document.getElementById('retry-count').textContent = this.retryCount.toString();
+                
+                const delay = this.retryInterval * Math.min(this.retryCount, 3); // 指数退避
+                this.log('重连计划', `${delay/1000}秒后进行第${this.retryCount}次重连`, 'info');
+                
+                this.reconnectTimeout = setTimeout(() => {
+                    if (this.currentServer) {
+                        this.connectToServer(this.currentServer);
+                    } else {
+                        this.autoConnect();
+                    }
+                }, delay);
+            }
+
+            disconnect() {
+                this.isConnected = false;
+                this.currentServer = null;
+                
+                if (this.heartbeatInterval) {
+                    clearInterval(this.heartbeatInterval);
+                    this.heartbeatInterval = null;
+                }
+                
+                if (this.reconnectTimeout) {
+                    clearTimeout(this.reconnectTimeout);
+                    this.reconnectTimeout = null;
+                }
+                
+                this.updateStatus('disconnected', '已断开');
+                this.disableButtons();
+                document.getElementById('current-server').textContent = '未连接';
+            }
+
+            forceReconnect() {
+                this.log('强制重连', '用户触发强制重连', 'info');
+                this.retryCount = 0;
+                document.getElementById('retry-count').textContent = '0';
+                
+                if (this.reconnectTimeout) {
+                    clearTimeout(this.reconnectTimeout);
+                }
+                
+                this.autoConnect();
+            }
+
+            updateStatus(status, text) {
+                const statusDot = document.getElementById('status-dot');
+                const statusText = document.getElementById('status-text');
+                const connectionStatus = document.getElementById('connection-status');
+                
+                statusText.textContent = text;
+                connectionStatus.textContent = text;
+                
+                statusDot.className = 'status-dot';
+                if (status === 'connected') {
+                    statusDot.classList.add('connected');
+                } else if (status === 'connecting') {
+                    statusDot.classList.add('connecting');
+                }
+            }
+
+            enableButtons() {
+                document.getElementById('raise-hand-btn').disabled = false;
+                document.getElementById('send-message-btn').disabled = false;
+            }
+
+            disableButtons() {
+                document.getElementById('raise-hand-btn').disabled = true;
+                document.getElementById('send-message-btn').disabled = true;
+            }
+
+            async raiseHand() {
+                if (!this.isConnected || !this.currentServer) {
+                    this.showNotification('请先连接到服务器', 'warning');
+                    return;
+                }
+
+                try {
+                    const url = `http://${this.currentServer.host}:${this.currentServer.port}/api/v1/clients/raise-hand`;
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            clientId: this.clientId,
+                            message: '学生请求帮助'
+                        }),
+                        timeout: 5000,
+                        signal: AbortSignal.timeout(5000)
+                    });
+
+                    if (response.ok) {
+                        this.log('举手求助', '举手信号已发送', 'success');
+                        this.showNotification('举手信号已发送给教师', 'success');
+                    } else {
+                        throw new Error('举手失败');
+                    }
+                } catch (error) {
+                    this.log('举手求助', `举手失败: ${error.message}`, 'error');
+                    this.showNotification('举手失败', 'error');
+                }
+            }
+
+            sendMessage() {
+                const message = prompt('请输入要发送的消息:');
+                if (message) {
+                    this.log('发送消息', `消息: ${message}`, 'info');
+                    this.showNotification('消息已发送', 'info');
+                }
+            }
+
+            async testConnection() {
+                this.log('连接测试', '开始测试连接...', 'info');
+                
+                if (!this.currentServer) {
+                    this.showNotification('请先选择服务器', 'warning');
+                    return;
+                }
+                
+                try {
+                    const url = `http://${this.currentServer.host}:${this.currentServer.port}/health`;
+                    const response = await fetch(url, {
+                        timeout: 5000,
+                        signal: AbortSignal.timeout(5000)
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.log('连接测试', '连接测试成功', 'success');
+                        this.showNotification('连接测试成功', 'success');
+                    } else {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                } catch (error) {
+                    this.log('连接测试', `连接测试失败: ${error.message}`, 'error');
+                    this.showNotification('连接测试失败', 'error');
+                }
+            }
+
+            resetClient() {
+                this.log('客户机重置', '重置客户机...', 'info');
+                this.disconnect();
+                this.retryCount = 0;
+                document.getElementById('retry-count').textContent = '0';
+                this.selectedServerIndex = undefined;
+                
+                // 移除所有服务器选中状态
+                document.querySelectorAll('.server-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                this.showNotification('客户机已重置', 'info');
+                
+                // 3秒后重新开始自动连接
+                setTimeout(() => {
+                    this.autoConnect();
+                }, 3000);
+            }
+
+            log(category, message, type = 'info') {
+                const logArea = document.getElementById('log-area');
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${type}`;
+                logEntry.textContent = `[${timestamp}] [${category}] ${message}`;
+                
+                logArea.appendChild(logEntry);
+                logArea.scrollTop = logArea.scrollHeight;
+                
+                // 限制日志条数
+                const entries = logArea.querySelectorAll('.log-entry');
+                if (entries.length > 100) {
+                    entries[0].remove();
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type} show`;
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 4000);
+            }
+        }
+
+        // 全局变量和函数
+        let robustClient;
+
+        function scanServers() {
+            if (robustClient) robustClient.scanServers();
+        }
+
+        function connectToSelected() {
+            if (robustClient) robustClient.connectToSelected();
+        }
+
+        function forceReconnect() {
+            if (robustClient) robustClient.forceReconnect();
+        }
+
+        function raiseHand() {
+            if (robustClient) robustClient.raiseHand();
+        }
+
+        function sendMessage() {
+            if (robustClient) robustClient.sendMessage();
+        }
+
+        function testConnection() {
+            if (robustClient) robustClient.testConnection();
+        }
+
+        function resetClient() {
+            if (robustClient) robustClient.resetClient();
+        }
+
+        // 页面加载完成后启动强化客户机
+        window.addEventListener('load', () => {
+            robustClient = new RobustClient();
+        });
+
+        // 页面卸载时清理资源
+        window.addEventListener('beforeunload', () => {
+            if (robustClient) {
+                robustClient.disconnect();
+            }
+        });
+    </script>
+</body>
+</html>

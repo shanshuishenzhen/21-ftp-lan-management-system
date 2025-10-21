@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP局域网文件传输管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #28a745;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .status-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status-value {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .api-section {
+            margin: 30px 0;
+        }
+
+        .api-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .api-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: left;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .api-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .api-method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .method-get {
+            background: #28a745;
+            color: white;
+        }
+
+        .method-post {
+            background: #007bff;
+            color: white;
+        }
+
+        .method-put {
+            background: #ffc107;
+            color: black;
+        }
+
+        .method-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .api-path {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .api-desc {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            transition: background 0.2s;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .btn:hover {
+            background: #0056b3;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            color: #007bff;
+        }
+
+        .error {
+            color: #dc3545;
+            display: none;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="logo">🚀</div>
+        <h1>FTP局域网文件传输管理系统</h1>
+        <p class="subtitle">企业级文件传输管理平台</p>
+
+        <div class="status-card">
+            <h3>系统状态</h3>
+            <div id="system-status">
+                <div class="loading pulse">正在检查系统状态...</div>
+                <div class="error" id="status-error">无法连接到服务器</div>
+            </div>
+        </div>
+
+        <div class="status-card" style="border-left-color: #007bff;">
+            <h3>🚀 FTP服务信息</h3>
+            <div class="status-item">
+                <span class="status-label">FTP地址:</span>
+                <span class="status-value">ftp://localhost:21</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">连接方式:</span>
+                <span class="status-value">使用FTP客户端连接到 localhost:21</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">支持功能:</span>
+                <span class="status-value">文件上传、下载、目录管理</span>
+            </div>
+        </div>
+
+        <div class="api-section">
+            <h3>API接口</h3>
+            <div class="api-grid">
+                <div class="api-card" onclick="testApi('/health')">
+                    <span class="api-method method-get">GET</span>
+                    <div class="api-path">/health</div>
+                    <div class="api-desc">系统健康检查</div>
+                </div>
+
+                <div class="api-card" onclick="testApi('/api/v1/info')">
+                    <span class="api-method method-get">GET</span>
+                    <div class="api-path">/api/v1/info</div>
+                    <div class="api-desc">API信息</div>
+                </div>
+
+                <div class="api-card" onclick="showLoginForm()">
+                    <span class="api-method method-post">POST</span>
+                    <div class="api-path">/api/v1/auth/login</div>
+                    <div class="api-desc">用户登录</div>
+                </div>
+
+                <div class="api-card" onclick="testApi('/api/v1/auth/verify')">
+                    <span class="api-method method-get">GET</span>
+                    <div class="api-path">/api/v1/auth/verify</div>
+                    <div class="api-desc">验证令牌</div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <button class="btn btn-success" onclick="checkSystemStatus()">🔄 刷新状态</button>
+            <button class="btn" onclick="testFTPConnection()">📡 测试FTP连接</button>
+            <a href="/ftp-client.html" class="btn" target="_blank">�文️ FTP客户端</a>
+            <a href="/user-management.html" class="btn" target="_blank">👥 用户管理</a>
+            <a href="/client-management.html" class="btn" target="_blank">🖥️ 客户机管理</a>
+            <a href="/grid-management.html" class="btn" target="_blank">🎓 网格管理中心</a>
+            <a href="/api/v1/info" class="btn" target="_blank">📋 API文档</a>
+        </div>
+
+        <div class="footer">
+            <p>版本 1.0.0 | 开发模式 |
+                <span id="current-time"></span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 更新当前时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleString('zh-CN');
+        }
+
+        // 检查系统状态
+        async function checkSystemStatus() {
+            const statusDiv = document.getElementById('system-status');
+            const loadingDiv = statusDiv.querySelector('.loading');
+            const errorDiv = statusDiv.querySelector('.error');
+
+            // 显示加载状态
+            loadingDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+
+            // 清除之前的状态项
+            const existingItems = statusDiv.querySelectorAll('.status-item');
+            existingItems.forEach(item => item.remove());
+
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+
+                loadingDiv.style.display = 'none';
+
+                // 显示状态信息
+                const statusItems = [
+                    { label: '系统状态', value: data.status === 'ok' ? '✅ 正常' : '❌ 异常' },
+                    { label: '版本', value: data.version },
+                    { label: '模式', value: data.mode || '生产模式' },
+                    { label: 'HTTP服务', value: data.services?.express === 'running' ? '✅ 运行中' : '❌ 停止' },
+                    { label: 'FTP服务', value: data.services?.ftp === 'running' ? '✅ 运行中 (端口21)' : '❌ 停止' },
+                    { label: 'SQLite', value: data.services?.sqlite === 'connected' ? '✅ 已连接' : '❌ 未连接' },
+                    { label: 'Redis', value: data.services?.redis === 'connected' ? '✅ 已连接' : '⚠️ 跳过' },
+                    { label: '最后更新', value: new Date(data.timestamp).toLocaleString('zh-CN') }
+                ];
+
+                statusItems.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'status-item';
+                    div.innerHTML = `
+                        <span class="status-label">${item.label}:</span>
+                        <span class="status-value">${item.value}</span>
+                    `;
+                    statusDiv.appendChild(div);
+                });
+
+            } catch (error) {
+                loadingDiv.style.display = 'none';
+                errorDiv.style.display = 'block';
+                console.error('检查系统状态失败:', error);
+            }
+        }
+
+        // 测试API
+        async function testApi(endpoint) {
+            try {
+                const response = await fetch(endpoint);
+                const data = await response.json();
+
+                // 在新窗口中显示结果
+                const newWindow = window.open('', '_blank');
+                newWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>API测试结果 - ${endpoint}</title>
+                        <style>
+                            body { font-family: monospace; padding: 20px; background: #f5f5f5; }
+                            .container { background: white; padding: 20px; border-radius: 5px; }
+                            .endpoint { color: #007bff; font-weight: bold; margin-bottom: 10px; }
+                            .status { color: ${response.ok ? '#28a745' : '#dc3545'}; margin-bottom: 10px; }
+                            pre { background: #f8f9fa; padding: 15px; border-radius: 5px; overflow: auto; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="endpoint">GET ${endpoint}</div>
+                            <div class="status">状态: ${response.status} ${response.statusText}</div>
+                            <h3>响应数据:</h3>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    </body>
+                    </html>
+                `);
+            } catch (error) {
+                alert(`API测试失败: ${error.message}`);
+            }
+        }
+
+        // 显示登录表单
+        function showLoginForm() {
+            const username = prompt('请输入用户名:');
+            const password = prompt('请输入密码:');
+
+            if (username && password) {
+                testLogin(username, password);
+            }
+        }
+
+        // 测试登录
+        async function testLogin(username, password) {
+            try {
+                const response = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('登录测试成功!\\n令牌: ' + data.token);
+                } else {
+                    alert('登录测试失败: ' + data.message);
+                }
+            } catch (error) {
+                alert('登录测试失败: ' + error.message);
+            }
+        }
+
+        // 测试FTP连接
+        function testFTPConnection() {
+            const info = `
+🚀 FTP服务器连接信息
+
+📍 服务器地址: localhost
+📍 端口: 21
+📍 状态: 运行中
+
+🔧 连接方法:
+1. 使用FTP客户端 (如FileZilla)
+2. 命令行: ftp localhost
+3. 浏览器: ftp://localhost
+
+⚠️ 注意: 
+- 当前为开发模式，可能需要用户认证
+- 支持被动模式和主动模式传输
+- 默认数据端口范围: 1024-1048
+
+🎯 测试建议:
+1. 打开FTP客户端
+2. 连接到 localhost:21
+3. 尝试登录和文件操作
+            `;
+
+            alert(info);
+
+            // 尝试打开FTP地址（某些浏览器支持）
+            try {
+                window.open('ftp://localhost', '_blank');
+            } catch (e) {
+                console.log('浏览器不支持直接打开FTP地址');
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function () {
+            updateTime();
+            setInterval(updateTime, 1000);
+            checkSystemStatus();
+
+            // 每30秒自动刷新状态
+            setInterval(checkSystemStatus, 30000);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户机IP修复工具</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .info-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+        .info-value {
+            color: #333;
+            font-family: monospace;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .log {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 客户机IP修复工具</h1>
+            <p>诊断和修复客户机IP地址显示问题</p>
+        </div>
+
+        <div class="info-section">
+            <h3>📊 当前网络信息</h3>
+            <div class="info-item">
+                <span class="info-label">浏览器地址:</span>
+                <span class="info-value" id="browser-url">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">服务器地址:</span>
+                <span class="info-value" id="server-host">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">检测到的客户机IP:</span>
+                <span class="info-value" id="detected-ip">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">服务器返回的IP:</span>
+                <span class="info-value" id="server-ip">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">WebRTC获取的IP:</span>
+                <span class="info-value" id="webrtc-ip">--</span>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>🔍 诊断结果</h3>
+            <div id="diagnosis-result">
+                <div class="status status-warning">
+                    正在诊断网络连接...
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>🛠️ 修复操作</h3>
+            <button class="btn" onclick="detectIP()">🔍 重新检测IP</button>
+            <button class="btn btn-success" onclick="testConnection()">🌐 测试连接</button>
+            <button class="btn btn-warning" onclick="fixIP()">🔧 修复IP显示</button>
+            <button class="btn btn-danger" onclick="openClientApp()">🚀 打开客户机应用</button>
+        </div>
+
+        <div class="info-section">
+            <h3>📝 诊断日志</h3>
+            <div class="log" id="log-output">
+                正在初始化诊断工具...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class IPDiagnosticTool {
+            constructor() {
+                this.log = document.getElementById('log-output');
+                this.init();
+            }
+
+            addLog(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                this.log.innerHTML += `[${timestamp}] ${message}\n`;
+                this.log.scrollTop = this.log.scrollHeight;
+            }
+
+            async init() {
+                this.addLog('🚀 启动IP诊断工具');
+                
+                // 显示基本信息
+                document.getElementById('browser-url').textContent = window.location.href;
+                document.getElementById('server-host').textContent = window.location.hostname + ':' + window.location.port;
+                
+                // 开始检测
+                await this.detectIP();
+            }
+
+            async detectIP() {
+                this.addLog('🔍 开始检测客户机IP地址...');
+                
+                // 方法1: 从服务器获取
+                try {
+                    const response = await fetch('/api/v1/client-info');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.addLog(`✅ 服务器API响应: ${JSON.stringify(data)}`);
+                        document.getElementById('server-ip').textContent = data.clientIP || 'unknown';
+                        
+                        if (this.isLocalIP(data.clientIP)) {
+                            this.addLog(`✅ 服务器返回有效的局域网IP: ${data.clientIP}`);
+                        } else {
+                            this.addLog(`⚠️ 服务器返回的IP不是局域网地址: ${data.clientIP}`);
+                        }
+                    } else {
+                        this.addLog(`❌ 服务器API请求失败: ${response.status}`);
+                    }
+                } catch (error) {
+                    this.addLog(`❌ 服务器API请求错误: ${error.message}`);
+                }
+
+                // 方法2: WebRTC检测
+                try {
+                    const webrtcIP = await this.getWebRTCIP();
+                    document.getElementById('webrtc-ip').textContent = webrtcIP;
+                    this.addLog(`🌐 WebRTC检测到IP: ${webrtcIP}`);
+                    
+                    if (this.isLocalIP(webrtcIP)) {
+                        this.addLog(`✅ WebRTC返回有效的局域网IP: ${webrtcIP}`);
+                        document.getElementById('detected-ip').textContent = webrtcIP;
+                    } else {
+                        this.addLog(`⚠️ WebRTC返回的IP不是局域网地址: ${webrtcIP}`);
+                    }
+                } catch (error) {
+                    this.addLog(`❌ WebRTC检测失败: ${error.message}`);
+                }
+
+                // 更新诊断结果
+                this.updateDiagnosis();
+            }
+
+            getWebRTCIP() {
+                return new Promise((resolve, reject) => {
+                    const pc = new RTCPeerConnection({
+                        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                    });
+                    
+                    let foundIPs = [];
+                    
+                    pc.createDataChannel('');
+                    pc.createOffer().then(offer => pc.setLocalDescription(offer));
+                    
+                    pc.onicecandidate = (event) => {
+                        if (event.candidate) {
+                            const candidate = event.candidate.candidate;
+                            const ipMatches = candidate.match(/(\d+\.\d+\.\d+\.\d+)/g);
+                            if (ipMatches) {
+                                ipMatches.forEach(ip => {
+                                    if (!ip.startsWith('127.') && !foundIPs.includes(ip)) {
+                                        foundIPs.push(ip);
+                                        this.addLog(`🔍 WebRTC发现IP: ${ip} (局域网: ${this.isLocalIP(ip)})`);
+                                        
+                                        if (this.isLocalIP(ip)) {
+                                            pc.close();
+                                            resolve(ip);
+                                            return;
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    };
+                    
+                    setTimeout(() => {
+                        pc.close();
+                        if (foundIPs.length > 0) {
+                            resolve(foundIPs[0]);
+                        } else {
+                            reject(new Error('未找到有效IP'));
+                        }
+                    }, 5000);
+                });
+            }
+
+            isLocalIP(ip) {
+                if (!ip) return false;
+                return /^192\.168\./.test(ip) || /^10\./.test(ip) || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip);
+            }
+
+            updateDiagnosis() {
+                const serverIP = document.getElementById('server-ip').textContent;
+                const webrtcIP = document.getElementById('webrtc-ip').textContent;
+                const diagnosisDiv = document.getElementById('diagnosis-result');
+                
+                let diagnosis = '';
+                let statusClass = 'status-success';
+                
+                if (this.isLocalIP(serverIP)) {
+                    diagnosis = `✅ 诊断成功: 服务器正确识别了客户机IP (${serverIP})`;
+                    document.getElementById('detected-ip').textContent = serverIP;
+                } else if (this.isLocalIP(webrtcIP)) {
+                    diagnosis = `⚠️ 部分成功: WebRTC检测到局域网IP (${webrtcIP})，但服务器识别失败`;
+                    statusClass = 'status-warning';
+                    document.getElementById('detected-ip').textContent = webrtcIP;
+                } else {
+                    diagnosis = `❌ 诊断失败: 无法获取有效的局域网IP地址`;
+                    statusClass = 'status-error';
+                    document.getElementById('detected-ip').textContent = '192.168.1.18 (默认)';
+                }
+                
+                diagnosisDiv.innerHTML = `<div class="status ${statusClass}">${diagnosis}</div>`;
+                this.addLog(`📋 诊断结果: ${diagnosis}`);
+            }
+
+            async testConnection() {
+                this.addLog('🌐 测试服务器连接...');
+                
+                try {
+                    const response = await fetch('/health');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.addLog(`✅ 服务器连接正常: ${JSON.stringify(data)}`);
+                        alert('✅ 服务器连接正常！');
+                    } else {
+                        this.addLog(`❌ 服务器响应异常: ${response.status}`);
+                        alert('❌ 服务器响应异常');
+                    }
+                } catch (error) {
+                    this.addLog(`❌ 连接测试失败: ${error.message}`);
+                    alert('❌ 无法连接到服务器');
+                }
+            }
+
+            fixIP() {
+                const detectedIP = document.getElementById('detected-ip').textContent;
+                this.addLog(`🔧 尝试修复IP显示为: ${detectedIP}`);
+                
+                // 创建修复后的URL
+                const currentURL = window.location.href;
+                const fixedURL = currentURL.replace('/fix-client-ip.html', '/client-app.html');
+                
+                this.addLog(`🚀 将跳转到修复后的客户机应用: ${fixedURL}`);
+                
+                // 在新窗口打开修复后的应用
+                window.open(fixedURL, '_blank');
+                
+                alert(`✅ 已在新窗口打开修复后的客户机应用\n检测到的IP: ${detectedIP}`);
+            }
+
+            openClientApp() {
+                const clientURL = window.location.origin + '/client-app.html';
+                this.addLog(`🚀 打开客户机应用: ${clientURL}`);
+                window.open(clientURL, '_blank');
+            }
+        }
+
+        // 页面加载完成后启动诊断工具
+        window.addEventListener('load', () => {
+            window.diagnosticTool = new IPDiagnosticTool();
+        });
+
+        // 全局函数
+        function detectIP() {
+            window.diagnosticTool.detectIP();
+        }
+
+        function testConnection() {
+            window.diagnosticTool.testConnection();
+        }
+
+        function fixIP() {
+            window.diagnosticTool.fixIP();
+        }
+
+        function openClientApp() {
+            window.diagnosticTool.openClientApp();
+        }
+    </script>
+</body>
+</html>

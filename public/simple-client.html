@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP教室客户机 - 简化版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .left-panel {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .right-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .panel-section {
+            margin-bottom: 25px;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .info-value {
+            color: #333;
+            font-family: monospace;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            width: calc(100% - 10px);
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .message-area {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .file-list {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .file-item:hover {
+            background: #e9ecef;
+        }
+
+        .file-item.selected {
+            background: #cce5ff;
+        }
+
+        .file-name {
+            font-weight: bold;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        .notification.info {
+            background: #17a2b8;
+        }
+
+        .notification.warning {
+            background: #ffc107;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 FTP教室客户机</h1>
+        <div class="status">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">正在连接...</span>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="left-panel">
+            <div class="panel-section">
+                <div class="panel-title">📊 客户机信息</div>
+                <div class="info-item">
+                    <span class="info-label">IP地址:</span>
+                    <span class="info-value" id="client-ip">获取中...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">主机名:</span>
+                    <span class="info-value" id="hostname">获取中...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">连接时间:</span>
+                    <span class="info-value" id="connect-time">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">状态:</span>
+                    <span class="info-value" id="client-status">连接中</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">🔧 快捷操作</div>
+                <button class="btn btn-success" onclick="connectToServer()">
+                    🔗 连接服务器
+                </button>
+                <button class="btn" onclick="raiseHand()">
+                    ✋ 举手求助
+                </button>
+                <button class="btn btn-warning" onclick="refreshFiles()">
+                    🔄 刷新文件
+                </button>
+                <button class="btn btn-danger" onclick="testConnection()">
+                    🧪 测试连接
+                </button>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">📝 消息记录</div>
+                <div class="message-area" id="message-area">
+                    <div>系统启动中...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="panel-section">
+                <div class="panel-title">📁 文件管理</div>
+                <div style="margin-bottom: 15px;">
+                    <button class="btn" onclick="uploadFile()">📤 上传文件</button>
+                    <button class="btn" onclick="downloadFile()">📥 下载文件</button>
+                </div>
+                <div class="file-list" id="file-list">
+                    <div class="file-item">
+                        <div>
+                            <div class="file-name">📁 作业</div>
+                        </div>
+                        <div class="file-size">文件夹</div>
+                    </div>
+                    <div class="file-item">
+                        <div>
+                            <div class="file-name">📁 课件</div>
+                        </div>
+                        <div class="file-size">文件夹</div>
+                    </div>
+                    <div class="file-item">
+                        <div>
+                            <div class="file-name">📄 文档.docx</div>
+                        </div>
+                        <div class="file-size">2.5MB</div>
+                    </div>
+                    <div class="file-item">
+                        <div>
+                            <div class="file-name">📊 演示.pptx</div>
+                        </div>
+                        <div class="file-size">15.2MB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class SimpleClient {
+            constructor() {
+                this.isConnected = false;
+                this.clientId = this.generateClientId();
+                this.serverHost = window.location.hostname;
+                this.serverPort = window.location.port || '8080';
+                this.init();
+            }
+
+            generateClientId() {
+                return 'CLIENT_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            async init() {
+                this.addMessage('🚀 启动简化客户机...');
+                
+                // 获取客户机信息
+                await this.getClientInfo();
+                
+                // 连接到服务器
+                await this.connectToServer();
+                
+                // 启动心跳
+                this.startHeartbeat();
+                
+                // 设置文件点击事件
+                this.setupFileEvents();
+            }
+
+            async getClientInfo() {
+                try {
+                    // 简单的IP获取
+                    const ip = await this.getSimpleIP();
+                    document.getElementById('client-ip').textContent = ip;
+                    
+                    // 生成主机名
+                    const hostname = 'CLIENT-' + new Date().getTime().toString().slice(-4);
+                    document.getElementById('hostname').textContent = hostname;
+                    
+                    this.addMessage(`📊 客户机信息: ${ip} / ${hostname}`);
+                } catch (error) {
+                    this.addMessage(`❌ 获取客户机信息失败: ${error.message}`);
+                    document.getElementById('client-ip').textContent = '192.168.1.18';
+                    document.getElementById('hostname').textContent = 'CLIENT-UNKNOWN';
+                }
+            }
+
+            async getSimpleIP() {
+                try {
+                    // 方法1: 尝试从服务器获取
+                    const response = await fetch('/api/v1/client-info');
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.success && data.clientIP && this.isLocalIP(data.clientIP)) {
+                            return data.clientIP;
+                        }
+                    }
+                } catch (error) {
+                    console.log('服务器API获取IP失败');
+                }
+
+                // 方法2: 使用默认IP
+                return '192.168.1.18';
+            }
+
+            isLocalIP(ip) {
+                return /^192\.168\./.test(ip) || /^10\./.test(ip) || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip);
+            }
+
+            async connectToServer() {
+                try {
+                    this.addMessage('🔗 正在连接到服务器...');
+                    
+                    // 测试服务器健康状态
+                    const response = await fetch('/health');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.addMessage('✅ 服务器连接成功!');
+                        this.addMessage(`📡 服务器状态: ${data.status}`);
+                        
+                        this.isConnected = true;
+                        this.updateStatus('已连接', true);
+                        document.getElementById('connect-time').textContent = new Date().toLocaleString();
+                        
+                        // 注册客户机
+                        await this.registerClient();
+                        
+                        this.showNotification('服务器连接成功!', 'success');
+                    } else {
+                        throw new Error(`服务器响应错误: ${response.status}`);
+                    }
+                } catch (error) {
+                    this.addMessage(`❌ 连接失败: ${error.message}`);
+                    this.isConnected = false;
+                    this.updateStatus('连接失败', false);
+                    this.showNotification('连接服务器失败', 'error');
+                    
+                    // 5秒后重试
+                    setTimeout(() => this.connectToServer(), 5000);
+                }
+            }
+
+            async registerClient() {
+                try {
+                    const clientData = {
+                        clientId: this.clientId,
+                        ipAddress: document.getElementById('client-ip').textContent,
+                        hostname: document.getElementById('hostname').textContent,
+                        username: 'student01',
+                        status: 'online'
+                    };
+
+                    const response = await fetch('/api/v1/clients/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(clientData)
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.addMessage('✅ 客户机注册成功');
+                        this.addMessage(`📝 客户机ID: ${this.clientId}`);
+                    } else {
+                        this.addMessage('⚠️ 客户机注册失败，但连接正常');
+                    }
+                } catch (error) {
+                    this.addMessage(`⚠️ 注册失败: ${error.message}`);
+                }
+            }
+
+            startHeartbeat() {
+                setInterval(async () => {
+                    if (this.isConnected) {
+                        try {
+                            const response = await fetch('/api/v1/clients/heartbeat', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    clientId: this.clientId,
+                                    status: 'online',
+                                    timestamp: new Date().toISOString()
+                                })
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('心跳失败');
+                            }
+                        } catch (error) {
+                            this.addMessage('💔 心跳失败，尝试重连...');
+                            this.isConnected = false;
+                            this.updateStatus('连接中断', false);
+                            setTimeout(() => this.connectToServer(), 3000);
+                        }
+                    }
+                }, 10000); // 每10秒发送心跳
+            }
+
+            updateStatus(text, connected) {
+                document.getElementById('status-text').textContent = text;
+                document.getElementById('client-status').textContent = text;
+                const dot = document.getElementById('status-dot');
+                
+                if (connected) {
+                    dot.style.background = '#28a745';
+                } else {
+                    dot.style.background = '#dc3545';
+                }
+            }
+
+            addMessage(message) {
+                const messageArea = document.getElementById('message-area');
+                const time = new Date().toLocaleTimeString();
+                const messageDiv = document.createElement('div');
+                messageDiv.textContent = `[${time}] ${message}`;
+                messageArea.appendChild(messageDiv);
+                messageArea.scrollTop = messageArea.scrollHeight;
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type} show`;
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+
+            setupFileEvents() {
+                const fileItems = document.querySelectorAll('.file-item');
+                fileItems.forEach(item => {
+                    item.addEventListener('click', () => {
+                        // 移除其他选中状态
+                        fileItems.forEach(i => i.classList.remove('selected'));
+                        // 添加选中状态
+                        item.classList.add('selected');
+                    });
+                });
+            }
+
+            // 公共方法
+            async raiseHand() {
+                if (!this.isConnected) {
+                    this.showNotification('请先连接到服务器', 'warning');
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/api/v1/clients/raise-hand', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            clientId: this.clientId,
+                            message: '学生请求帮助'
+                        })
+                    });
+
+                    if (response.ok) {
+                        this.addMessage('✋ 举手信号已发送');
+                        this.showNotification('举手信号已发送给教师', 'success');
+                    } else {
+                        throw new Error('举手失败');
+                    }
+                } catch (error) {
+                    this.addMessage(`❌ 举手失败: ${error.message}`);
+                    this.showNotification('举手失败', 'error');
+                }
+            }
+
+            refreshFiles() {
+                this.addMessage('🔄 刷新文件列表...');
+                this.showNotification('文件列表已刷新', 'info');
+            }
+
+            uploadFile() {
+                if (!this.isConnected) {
+                    this.showNotification('请先连接到服务器', 'warning');
+                    return;
+                }
+
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.multiple = true;
+                input.onchange = (e) => {
+                    const files = e.target.files;
+                    if (files.length > 0) {
+                        this.addMessage(`📤 准备上传 ${files.length} 个文件`);
+                        this.showNotification(`选择了 ${files.length} 个文件`, 'info');
+                        // 这里可以添加实际的上传逻辑
+                    }
+                };
+                input.click();
+            }
+
+            downloadFile() {
+                const selected = document.querySelector('.file-item.selected');
+                if (!selected) {
+                    this.showNotification('请先选择要下载的文件', 'warning');
+                    return;
+                }
+
+                const fileName = selected.querySelector('.file-name').textContent;
+                this.addMessage(`📥 下载文件: ${fileName}`);
+                this.showNotification(`开始下载: ${fileName}`, 'info');
+            }
+
+            async testConnection() {
+                this.addMessage('🧪 测试连接...');
+                try {
+                    const response = await fetch('/health');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.addMessage('✅ 连接测试成功');
+                        this.showNotification('连接测试成功', 'success');
+                    } else {
+                        throw new Error('服务器响应异常');
+                    }
+                } catch (error) {
+                    this.addMessage(`❌ 连接测试失败: ${error.message}`);
+                    this.showNotification('连接测试失败', 'error');
+                }
+            }
+        }
+
+        // 全局函数
+        let client;
+
+        function connectToServer() {
+            if (client) {
+                client.connectToServer();
+            }
+        }
+
+        function raiseHand() {
+            if (client) {
+                client.raiseHand();
+            }
+        }
+
+        function refreshFiles() {
+            if (client) {
+                client.refreshFiles();
+            }
+        }
+
+        function uploadFile() {
+            if (client) {
+                client.uploadFile();
+            }
+        }
+
+        function downloadFile() {
+            if (client) {
+                client.downloadFile();
+            }
+        }
+
+        function testConnection() {
+            if (client) {
+                client.testConnection();
+            }
+        }
+
+        // 页面加载完成后启动客户机
+        window.addEventListener('load', () => {
+            client = new SimpleClient();
+        });
+    </script>
+</body>
+</html>

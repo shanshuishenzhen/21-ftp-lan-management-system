@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP连接问题解决方案</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-left: 4px solid #3498db;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .step {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .step h3 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .command {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .command:hover {
+            background: #34495e;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            margin: 5px;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .network-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .info-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+
+        .info-card h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .info-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+
+        .checklist li {
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .checklist li:before {
+            content: "☐ ";
+            color: #3498db;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .download-section {
+            text-align: center;
+            background: #e8f5e8;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #27ae60;
+        }
+
+        .status-offline {
+            background: #e74c3c;
+        }
+
+        .status-unknown {
+            background: #f39c12;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 FTP连接问题解决方案</h1>
+
+        <div class="alert alert-info">
+            <strong>当前服务器信息:</strong><br>
+            FTP服务器: 192.168.1.208:21<br>
+            HTTP管理: http://192.168.1.208:8080<br>
+            用户名: admin / 密码: admin123
+        </div>
+
+        <div class="network-info">
+            <div class="info-card">
+                <h4>服务器状态</h4>
+                <div class="info-value" id="serverStatus">
+                    <span class="status-indicator status-unknown"></span>检测中...
+                </div>
+            </div>
+            <div class="info-card">
+                <h4>FTP端口</h4>
+                <div class="info-value" id="ftpStatus">
+                    <span class="status-indicator status-unknown"></span>检测中...
+                </div>
+            </div>
+            <div class="info-card">
+                <h4>当前时间</h4>
+                <div class="info-value" id="currentTime">--:--:--</div>
+            </div>
+            <div class="info-card">
+                <h4>在线用户</h4>
+                <div class="info-value" id="onlineUsers">0</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🚨 常见问题诊断</h2>
+            
+            <div class="step">
+                <h3>1. 网络连通性测试</h3>
+                <p>首先确认客户机能够ping通服务器：</p>
+                <div class="command" onclick="copyToClipboard('ping 192.168.1.208')">
+                    ping 192.168.1.208
+                </div>
+                <p><strong>预期结果:</strong> 应该看到4个成功的ping响应，延迟通常在1-10ms之间。</p>
+                <p><strong>如果失败:</strong> 检查网线连接、IP配置、网关设置。</p>
+            </div>
+
+            <div class="step">
+                <h3>2. FTP端口连通性测试</h3>
+                <p>测试FTP端口21是否可以访问：</p>
+                <div class="command" onclick="copyToClipboard('telnet 192.168.1.208 21')">
+                    telnet 192.168.1.208 21
+                </div>
+                <p><strong>预期结果:</strong> 应该看到FTP服务器的欢迎信息，类似 "220 FTP Server ready"。</p>
+                <p><strong>如果失败:</strong> 端口被防火墙阻止或FTP服务未启动。</p>
+            </div>
+
+            <div class="step">
+                <h3>3. HTTP管理界面测试</h3>
+                <p>测试Web管理界面是否可以访问：</p>
+                <div class="command" onclick="openUrl('http://192.168.1.208:8080')">
+                    http://192.168.1.208:8080
+                </div>
+                <p><strong>预期结果:</strong> 应该能够打开FTP管理系统的Web界面。</p>
+                <p><strong>如果失败:</strong> HTTP服务未启动或端口8080被阻止。</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔥 防火墙配置</h2>
+            
+            <div class="alert alert-warning">
+                <strong>重要:</strong> 防火墙是最常见的连接问题原因。请确保以下端口已开放：
+            </div>
+
+            <div class="step">
+                <h3>Windows防火墙设置</h3>
+                <p>在服务器上运行以下命令（需要管理员权限）：</p>
+                <div class="command" onclick="copyToClipboard('netsh advfirewall firewall add rule name=&quot;FTP Server Port 21&quot; dir=in action=allow protocol=TCP localport=21')">
+                    netsh advfirewall firewall add rule name="FTP Server Port 21" dir=in action=allow protocol=TCP localport=21
+                </div>
+                <div class="command" onclick="copyToClipboard('netsh advfirewall firewall add rule name=&quot;FTP Management HTTP&quot; dir=in action=allow protocol=TCP localport=8080')">
+                    netsh advfirewall firewall add rule name="FTP Management HTTP" dir=in action=allow protocol=TCP localport=8080
+                </div>
+            </div>
+
+            <div class="step">
+                <h3>检查防火墙状态</h3>
+                <div class="command" onclick="copyToClipboard('netsh advfirewall firewall show rule name=&quot;FTP Server Port 21&quot;')">
+                    netsh advfirewall firewall show rule name="FTP Server Port 21"
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔧 故障排除步骤</h2>
+            
+            <ul class="checklist">
+                <li>确认服务器IP地址正确 (192.168.1.208)</li>
+                <li>检查客户机和服务器在同一网段</li>
+                <li>临时关闭客户机防火墙测试</li>
+                <li>临时关闭杀毒软件的网络保护</li>
+                <li>检查路由器是否有端口过滤设置</li>
+                <li>确认FTP服务正在运行</li>
+                <li>验证用户名和密码正确</li>
+                <li>尝试使用不同的FTP客户端软件</li>
+                <li>检查网络电缆连接</li>
+                <li>重启网络适配器</li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2>📱 FTP客户端软件推荐</h2>
+            
+            <div class="step">
+                <h3>Windows内置FTP客户端</h3>
+                <p>在命令提示符中使用：</p>
+                <div class="command" onclick="copyToClipboard('ftp 192.168.1.208')">
+                    ftp 192.168.1.208
+                </div>
+                <p>然后输入用户名 <code>admin</code> 和密码 <code>admin123</code></p>
+            </div>
+
+            <div class="step">
+                <h3>第三方FTP客户端</h3>
+                <p>推荐使用以下软件：</p>
+                <ul>
+                    <li><strong>FileZilla</strong> - 免费开源，功能强大</li>
+                    <li><strong>WinSCP</strong> - 支持FTP和SFTP</li>
+                    <li><strong>CuteFTP</strong> - 商业软件，界面友好</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="download-section">
+            <h3>📥 下载诊断工具</h3>
+            <p>下载以下工具到客户机进行详细诊断：</p>
+            <a href="/client-test.bat" class="btn btn-success" download>下载客户机测试脚本</a>
+            <a href="/test-ftp-connection.py" class="btn btn-warning" download>下载Python诊断工具</a>
+            <a href="/ftp-test.html" class="btn" target="_blank">打开在线测试工具</a>
+        </div>
+
+        <div class="section">
+            <h2>📞 技术支持</h2>
+            
+            <div class="alert alert-success">
+                <strong>如果以上步骤都无法解决问题，请联系技术支持并提供以下信息：</strong><br><br>
+                1. 客户机操作系统版本<br>
+                2. 网络配置信息 (ipconfig /all)<br>
+                3. ping和telnet测试结果<br>
+                4. 防火墙和杀毒软件信息<br>
+                5. 错误信息截图
+            </div>
+
+            <div class="step">
+                <h3>收集诊断信息</h3>
+                <p>在客户机运行以下命令收集信息：</p>
+                <div class="command" onclick="copyToClipboard('ipconfig /all > network_info.txt')">
+                    ipconfig /all > network_info.txt
+                </div>
+                <div class="command" onclick="copyToClipboard('ping 192.168.1.208 > ping_test.txt')">
+                    ping 192.168.1.208 > ping_test.txt
+                </div>
+                <div class="command" onclick="copyToClipboard('netstat -an | findstr :21 > port_test.txt')">
+                    netstat -an | findstr :21 > port_test.txt
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn btn-success" onclick="runDiagnostic()">🔍 运行自动诊断</button>
+            <button class="btn btn-warning" onclick="refreshStatus()">🔄 刷新状态</button>
+            <a href="/" class="btn">🏠 返回首页</a>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载时自动检测状态
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTime();
+            checkServerStatus();
+            setInterval(updateTime, 1000);
+            setInterval(checkServerStatus, 30000);
+        });
+
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('zh-CN');
+        }
+
+        async function checkServerStatus() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (data.status === 'ok') {
+                    document.getElementById('serverStatus').innerHTML = 
+                        '<span class="status-indicator status-online"></span>在线';
+                } else {
+                    document.getElementById('serverStatus').innerHTML = 
+                        '<span class="status-indicator status-offline"></span>异常';
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').innerHTML = 
+                    '<span class="status-indicator status-offline"></span>离线';
+            }
+
+            // 检查FTP端口
+            try {
+                const response = await fetch('/api/v1/client-management/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('ftpStatus').innerHTML = 
+                        '<span class="status-indicator status-online"></span>正常';
+                    document.getElementById('onlineUsers').textContent = data.stats.onlineClients;
+                } else {
+                    document.getElementById('ftpStatus').innerHTML = 
+                        '<span class="status-indicator status-offline"></span>异常';
+                }
+            } catch (error) {
+                document.getElementById('ftpStatus').innerHTML = 
+                    '<span class="status-indicator status-offline"></span>未知';
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('命令已复制到剪贴板: ' + text);
+            }).catch(function(err) {
+                // 备用方法
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('命令已复制到剪贴板: ' + text);
+            });
+        }
+
+        function openUrl(url) {
+            window.open(url, '_blank');
+        }
+
+        function refreshStatus() {
+            checkServerStatus();
+            alert('状态已刷新');
+        }
+
+        async function runDiagnostic() {
+            alert('自动诊断功能开发中...\n\n请手动运行以下步骤:\n1. ping 192.168.1.208\n2. telnet 192.168.1.208 21\n3. 访问 http://192.168.1.208:8080');
+        }
+    </script>
+</body>
+</html>

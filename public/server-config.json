@@ -1,0 +1,34 @@
+{
+  "serverInfo": {
+    "name": "FTP教室管理系统",
+    "version": "1.0.0",
+    "host": "192.168.1.208",
+    "port": 8080,
+    "description": "FTP多媒体电子教室系统服务器"
+  },
+  "clientConfig": {
+    "defaultClientIP": "192.168.1.18",
+    "heartbeatInterval": 10000,
+    "reconnectInterval": 5000,
+    "maxRetries": 10
+  },
+  "endpoints": {
+    "health": "/health",
+    "clientInfo": "/api/v1/client-info",
+    "register": "/api/v1/clients/register",
+    "heartbeat": "/api/v1/clients/heartbeat",
+    "raiseHand": "/api/v1/clients/raise-hand"
+  },
+  "alternativeServers": [
+    {
+      "name": "本地服务器",
+      "host": "localhost",
+      "port": 8080
+    },
+    {
+      "name": "备用服务器",
+      "host": "192.168.0.208",
+      "port": 8080
+    }
+  ]
+}

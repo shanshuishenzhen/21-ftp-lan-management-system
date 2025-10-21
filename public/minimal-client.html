@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>最小客户机</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .warning { background: #fff3cd; color: #856404; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 8px 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: #0056b3; }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        h1 { color: #333; text-align: center; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .info-label { font-weight: bold; color: #666; }
+        .info-value { color: #333; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 最小客户机</h1>
+        
+        <div id="status" class="status info">正在初始化...</div>
+        
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">客户机ID</div>
+                <div class="info-value" id="client-id">生成中...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">服务器地址</div>
+                <div class="info-value" id="server-url">获取中...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">连接状态</div>
+                <div class="info-value" id="connection-status">未连接</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">最后更新</div>
+                <div class="info-value" id="last-update">--</div>
+            </div>
+        </div>
+        
+        <div>
+            <button onclick="testConnection()">🔍 测试连接</button>
+            <button onclick="registerClient()">📝 注册客户机</button>
+            <button onclick="sendHeartbeat()">💓 发送心跳</button>
+            <button onclick="raiseHand()">✋ 举手</button>
+            <button onclick="clearLog()">🗑️ 清空日志</button>
+        </div>
+        
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        // 全局变量
+        let clientId = 'MINIMAL_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+        let isConnected = false;
+        
+        // 日志函数
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+            logDiv.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            // 更新最后更新时间
+            document.getElementById('last-update').textContent = timestamp;
+        }
+        
+        // 设置状态
+        function setStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        // 更新连接状态
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            document.getElementById('connection-status').textContent = connected ? '已连接' : '未连接';
+        }
+        
+        // 测试连接
+        async function testConnection() {
+            log('开始测试服务器连接...', 'info');
+            setStatus('测试连接中...', 'info');
+            
+            try {
+                // 使用最简单的fetch请求
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+                
+                const response = await fetch('/health', {
+                    method: 'GET',
+                    signal: controller.signal,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`连接测试成功 - 状态: ${data.status}`, 'success');
+                    setStatus('连接成功', 'success');
+                    updateConnectionStatus(true);
+                    return true;
+                } else {
+                    throw new Error(`HTTP ${response.status} - ${response.statusText}`);
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    log('连接测试超时 - 请检查网络连接', 'error');
+                } else {
+                    log(`连接测试失败: ${error.message}`, 'error');
+                }
+                setStatus('连接失败', 'error');
+                updateConnectionStatus(false);
+                return false;
+            }
+        }
+        
+        // 注册客户机
+        async function registerClient() {
+            if (!isConnected) {
+                log('请先测试连接', 'warning');
+                return;
+            }
+            
+            log('开始注册客户机...', 'info');
+            
+            try {
+                const clientData = {
+                    clientId: clientId,
+                    ipAddress: '192.168.1.18',
+                    hostname: 'MINIMAL-CLIENT',
+                    username: 'student',
+                    status: 'online'
+                };
+                
+                const response = await fetch('/api/v1/clients/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(clientData)
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('客户机注册成功', 'success');
+                    setStatus('已注册', 'success');
+                } else {
+                    const errorData = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorData}`);
+                }
+            } catch (error) {
+                log(`注册失败: ${error.message}`, 'error');
+                setStatus('注册失败', 'error');
+            }
+        }
+        
+        // 发送心跳
+        async function sendHeartbeat() {
+            if (!isConnected) {
+                log('请先测试连接', 'warning');
+                return;
+            }
+            
+            log('发送心跳...', 'info');
+            
+            try {
+                const heartbeatData = {
+                    clientId: clientId,
+                    status: 'online',
+                    timestamp: new Date().toISOString()
+                };
+                
+                const response = await fetch('/api/v1/clients/heartbeat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(heartbeatData)
+                });
+                
+                if (response.ok) {
+                    log('心跳发送成功', 'success');
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                log(`心跳发送失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 举手
+        async function raiseHand() {
+            if (!isConnected) {
+                log('请先测试连接', 'warning');
+                return;
+            }
+            
+            log('发送举手信号...', 'info');
+            
+            try {
+                const handData = {
+                    clientId: clientId,
+                    message: '学生请求帮助'
+                };
+                
+                const response = await fetch('/api/v1/clients/raise-hand', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(handData)
+                });
+                
+                if (response.ok) {
+                    log('举手信号发送成功', 'success');
+                    setStatus('举手成功', 'success');
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                log(`举手失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 清空日志
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+            log('日志已清空', 'info');
+        }
+        
+        // 页面初始化
+        window.addEventListener('load', function() {
+            // 显示基本信息
+            document.getElementById('client-id').textContent = clientId;
+            document.getElementById('server-url').textContent = window.location.origin;
+            
+            log('最小客户机已启动', 'success');
+            log(`客户机ID: ${clientId}`, 'info');
+            log(`服务器地址: ${window.location.origin}`, 'info');
+            
+            setStatus('已启动，请点击"测试连接"', 'info');
+            
+            // 1秒后自动测试连接
+            setTimeout(() => {
+                log('自动开始连接测试...', 'info');
+                testConnection();
+            }, 1000);
+        });
+        
+        // 定期心跳（如果已连接）
+        setInterval(() => {
+            if (isConnected) {
+                sendHeartbeat();
+            }
+        }, 30000); // 每30秒发送一次心跳
+    </script>
+</body>
+</html>

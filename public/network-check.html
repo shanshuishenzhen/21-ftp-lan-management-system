@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络连接检查</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #3498db;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        .status-online { background: #27ae60; }
+        .status-offline { background: #e74c3c; }
+        .status-testing { background: #f39c12; }
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .btn-success { background: linear-gradient(135deg, #27ae60, #229954); }
+        .btn-warning { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .result-box {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+        .info-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #3498db;
+            margin-top: 5px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid;
+        }
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 网络连接检查工具</h1>
+        
+        <div class="alert alert-info">
+            <strong>服务器信息:</strong><br>
+            FTP地址: 192.168.1.208:21<br>
+            Web管理: http://192.168.1.208:8080<br>
+            用户名: admin / 密码: admin123
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <div>服务器状态</div>
+                <div class="info-value" id="serverStatus">
+                    <span class="status-indicator status-testing"></span>检测中...
+                </div>
+            </div>
+            <div class="info-item">
+                <div>FTP服务</div>
+                <div class="info-value" id="ftpStatus">
+                    <span class="status-indicator status-testing"></span>检测中...
+                </div>
+            </div>
+            <div class="info-item">
+                <div>客户机IP</div>
+                <div class="info-value" id="clientIP">获取中...</div>
+            </div>
+            <div class="info-item">
+                <div>网络延迟</div>
+                <div class="info-value" id="latency">测试中...</div>
+            </div>
+        </div>
+
+        <div class="status-card">
+            <h3>🔧 快速测试</h3>
+            <button class="btn btn-success" onclick="testConnection()">测试连接</button>
+            <button class="btn btn-warning" onclick="testFTP()">测试FTP</button>
+            <button class="btn" onclick="downloadTools()">下载工具</button>
+            <button class="btn btn-danger" onclick="showCommands()">显示命令</button>
+        </div>
+
+        <div class="result-box" id="resultBox">
+点击上方按钮开始测试...
+
+如果无法连接，请在客户机命令提示符中运行:
+1. ping 192.168.1.208
+2. telnet 192.168.1.208 21
+3. ftp 192.168.1.208
+        </div>
+
+        <div id="commandsSection" style="display: none;">
+            <div class="status-card">
+                <h3>📋 客户机测试命令</h3>
+                <p>请在客户机的命令提示符中依次运行以下命令：</p>
+                
+                <div style="background: #34495e; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace; cursor: pointer;" onclick="copyText('ping 192.168.1.208')">
+                    ping 192.168.1.208
+                </div>
+                
+                <div style="background: #34495e; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace; cursor: pointer;" onclick="copyText('telnet 192.168.1.208 21')">
+                    telnet 192.168.1.208 21
+                </div>
+                
+                <div style="background: #34495e; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace; cursor: pointer;" onclick="copyText('ftp 192.168.1.208')">
+                    ftp 192.168.1.208
+                </div>
+                
+                <p><small>点击命令可复制到剪贴板</small></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载时自动检测
+        document.addEventListener('DOMContentLoaded', function() {
+            checkStatus();
+            setInterval(checkStatus, 30000); // 每30秒检查一次
+        });
+
+        async function checkStatus() {
+            // 检查服务器状态
+            try {
+                const startTime = Date.now();
+                const response = await fetch('/health');
+                const latency = Date.now() - startTime;
+                
+                if (response.ok) {
+                    document.getElementById('serverStatus').innerHTML = 
+                        '<span class="status-indicator status-online"></span>在线';
+                    document.getElementById('latency').textContent = latency + 'ms';
+                } else {
+                    document.getElementById('serverStatus').innerHTML = 
+                        '<span class="status-indicator status-offline"></span>离线';
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').innerHTML = 
+                    '<span class="status-indicator status-offline"></span>错误';
+                document.getElementById('latency').textContent = '超时';
+            }
+
+            // 检查FTP状态
+            try {
+                const response = await fetch('/api/v1/client-management/stats');
+                if (response.ok) {
+                    document.getElementById('ftpStatus').innerHTML = 
+                        '<span class="status-indicator status-online"></span>正常';
+                } else {
+                    document.getElementById('ftpStatus').innerHTML = 
+                        '<span class="status-indicator status-offline"></span>异常';
+                }
+            } catch (error) {
+                document.getElementById('ftpStatus').innerHTML = 
+                    '<span class="status-indicator status-offline"></span>错误';
+            }
+
+            // 获取客户机IP
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                document.getElementById('clientIP').textContent = data.ip;
+            } catch (error) {
+                // 尝试本地方法
+                document.getElementById('clientIP').textContent = '无法获取';
+            }
+        }
+
+        async function testConnection() {
+            const resultBox = document.getElementById('resultBox');
+            resultBox.textContent = '正在测试连接...\n';
+
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (data.status === 'ok') {
+                    resultBox.textContent += '✅ HTTP连接成功\n';
+                    resultBox.textContent += `服务器时间: ${data.timestamp}\n`;
+                    resultBox.textContent += `版本: ${data.version}\n\n`;
+                    
+                    // 测试API
+                    const apiResponse = await fetch('/api/v1/client-management/stats');
+                    const apiData = await apiResponse.json();
+                    
+                    if (apiData.success) {
+                        resultBox.textContent += '✅ API服务正常\n';
+                        resultBox.textContent += `在线客户机: ${apiData.stats.onlineClients}\n`;
+                        resultBox.textContent += `总客户机: ${apiData.stats.totalClients}\n\n`;
+                    }
+                    
+                    resultBox.textContent += '🎉 服务器连接正常！\n';
+                    resultBox.textContent += '现在可以尝试FTP连接测试。\n';
+                } else {
+                    resultBox.textContent += '❌ 服务器状态异常\n';
+                }
+            } catch (error) {
+                resultBox.textContent += '❌ 连接失败: ' + error.message + '\n';
+                resultBox.textContent += '\n请检查:\n';
+                resultBox.textContent += '1. 网络连接是否正常\n';
+                resultBox.textContent += '2. 服务器是否启动\n';
+                resultBox.textContent += '3. 防火墙设置\n';
+            }
+        }
+
+        async function testFTP() {
+            const resultBox = document.getElementById('resultBox');
+            resultBox.textContent += '\n正在测试FTP连接...\n';
+
+            try {
+                const response = await fetch('/api/v1/ftp/connect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        host: '192.168.1.208',
+                        port: 21,
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    resultBox.textContent += '✅ FTP连接成功!\n';
+                    resultBox.textContent += `连接ID: ${result.connectionId}\n`;
+                    
+                    // 测试目录列表
+                    try {
+                        const listResponse = await fetch(`/api/v1/ftp/list/${result.connectionId}`);
+                        const files = await listResponse.json();
+                        
+                        if (Array.isArray(files)) {
+                            resultBox.textContent += `✅ 目录列表获取成功 (${files.length}个项目)\n`;
+                        }
+                    } catch (listError) {
+                        resultBox.textContent += '⚠️ 目录列表获取失败\n';
+                    }
+                    
+                    resultBox.textContent += '\n🎉 FTP服务完全正常！\n';
+                } else {
+                    resultBox.textContent += '❌ FTP连接失败\n';
+                    resultBox.textContent += `错误: ${result.error?.message}\n`;
+                }
+            } catch (error) {
+                resultBox.textContent += '❌ FTP测试异常: ' + error.message + '\n';
+            }
+        }
+
+        function showCommands() {
+            const section = document.getElementById('commandsSection');
+            section.style.display = section.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function downloadTools() {
+            const resultBox = document.getElementById('resultBox');
+            resultBox.textContent += '\n📥 可下载的诊断工具:\n';
+            resultBox.textContent += '1. quick-test.bat - 快速测试脚本\n';
+            resultBox.textContent += '2. client-test.bat - 详细客户机测试\n';
+            resultBox.textContent += '3. test-ftp-connection.py - Python诊断工具\n\n';
+            
+            // 创建下载链接
+            const links = [
+                { name: 'quick-test.bat', url: '/quick-test.bat' },
+                { name: 'client-test.bat', url: '/client-test.bat' },
+                { name: 'test-ftp-connection.py', url: '/test-ftp-connection.py' }
+            ];
+            
+            links.forEach(link => {
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.download = link.name;
+                a.click();
+            });
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('已复制: ' + text);
+            }).catch(function(err) {
+                // 备用方法
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('已复制: ' + text);
+            });
+        }
+    </script>
+</body>
+</html>

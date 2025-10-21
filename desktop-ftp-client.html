@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桌面FTP客户端 - 真实文件传输</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            margin: 10px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .title-bar {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .title-bar h1 {
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .connection-bar {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            color: #2c3e50;
+            min-width: 60px;
+        }
+
+        .input-group input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-connect { background: #27ae60; color: white; }
+        .btn-disconnect { background: #e74c3c; color: white; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-bar {
+            background: #34495e;
+            color: white;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e74c3c;
+        }
+
+        .status-dot.connected {
+            background: #27ae60;
+        }
+
+        .main-area {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        .panel-header {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .panel-toolbar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        .path-bar {
+            background: #ecf0f1;
+            padding: 8px 20px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #2c3e50;
+            border-bottom: 1px solid #bdc3c7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-list {
+            flex: 1;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .file-item {
+            padding: 10px 20px;
+            border-bottom: 1px solid #f1f2f6;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .file-item:hover {
+            background: #f8f9fa;
+        }
+
+        .file-item.selected {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .file-item.directory {
+            font-weight: 500;
+        }
+
+        .file-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .file-details {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-name {
+            font-size: 14px;
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            gap: 15px;
+        }
+
+        .progress-container {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .log-area {
+            height: 120px;
+            background: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .log-entry {
+            margin-bottom: 3px;
+            line-height: 1.4;
+        }
+
+        .log-entry.success { color: #2ecc71; }
+        .log-entry.error { color: #e74c3c; }
+        .log-entry.info { color: #3498db; }
+        .log-entry.warning { color: #f39c12; }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: #666;
+        }
+
+        .empty-state .icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="title-bar">
+            <h1>🖥️ 桌面FTP客户端</h1>
+            <div style="font-size: 0.8em; opacity: 0.9;">真实文件传输功能</div>
+        </div>
+
+        <div class="connection-bar">
+            <div class="input-group">
+                <label>服务器:</label>
+                <input type="text" id="host" value="192.168.1.208" placeholder="服务器地址">
+            </div>
+            <div class="input-group">
+                <label>端口:</label>
+                <input type="number" id="port" value="21" placeholder="21">
+            </div>
+            <div class="input-group">
+                <label>用户名:</label>
+                <input type="text" id="username" value="test" placeholder="用户名">
+            </div>
+            <div class="input-group">
+                <label>密码:</label>
+                <input type="password" id="password" value="123" placeholder="密码">
+            </div>
+            <button class="btn btn-connect" id="connectBtn" onclick="connect()">🔗 连接</button>
+            <button class="btn btn-disconnect" id="disconnectBtn" onclick="disconnect()" disabled>🔌 断开</button>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">未连接</span>
+            </div>
+            <div id="transferInfo">就绪</div>
+        </div>
+
+        <div class="main-area">
+            <div class="panel">
+                <div class="panel-header">
+                    📁 本地文件
+                    <div class="panel-toolbar">
+                        <button class="btn btn-small btn-primary" onclick="selectLocalDirectory()">📂 选择目录</button>
+                        <button class="btn btn-small btn-warning" onclick="refreshLocal()">🔄 刷新</button>
+                    </div>
+                </div>
+                <div class="path-bar">
+                    <span id="localPath">本地: C:\Users\</span>
+                    <button class="btn btn-small btn-success" onclick="selectFiles()">📤 选择上传</button>
+                </div>
+                <div class="file-list" id="localFiles">
+                    <div class="empty-state">
+                        <div class="icon">📁</div>
+                        <div>选择本地目录开始浏览文件</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    🌐 远程文件
+                    <div class="panel-toolbar">
+                        <button class="btn btn-small btn-primary" onclick="downloadSelected()" disabled id="downloadBtn">📥 下载</button>
+                        <button class="btn btn-small btn-danger" onclick="deleteSelected()" disabled id="deleteBtn">🗑️ 删除</button>
+                        <button class="btn btn-small btn-warning" onclick="refreshRemote()" disabled id="refreshBtn">🔄 刷新</button>
+                    </div>
+                </div>
+                <div class="path-bar">
+                    <span id="remotePath">远程: /</span>
+                    <button class="btn btn-small btn-success" onclick="createDirectory()" disabled id="mkdirBtn">📁 新建目录</button>
+                </div>
+                <div class="file-list" id="remoteFiles">
+                    <div class="empty-state">
+                        <div class="icon">🌐</div>
+                        <div>请先连接到FTP服务器</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">就绪</div>
+        </div>
+
+        <div class="log-area" id="logArea">
+            <div class="log-entry info">[系统] 桌面FTP客户端已启动</div>
+            <div class="log-entry info">[提示] 这是真实的FTP客户端，支持完整的文件传输功能</div>
+        </div>
+    </div>
+
+    <script src="desktop-ftp-client.js"></script>
+</body>
+</html>

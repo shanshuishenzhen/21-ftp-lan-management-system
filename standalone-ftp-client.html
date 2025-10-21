@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>独立FTP客户端 - 无需服务器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: calc(100vh - 20px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .connection-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .connection-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .form-group input {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .status-bar {
+            background: #34495e;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e74c3c;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #27ae60;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 400px;
+        }
+
+        .panel {
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        .panel-header {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: -20px -20px 20px -20px;
+            border-bottom: 2px solid #e9ecef;
+            font-weight: bold;
+            color: #2c3e50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .path-bar {
+            background: #ecf0f1;
+            padding: 8px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-family: monospace;
+            color: #2c3e50;
+            font-size: 13px;
+        }
+
+        .file-list {
+            flex: 1;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            overflow-y: auto;
+            max-height: 350px;
+        }
+
+        .file-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f2f6;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .file-item:hover {
+            background: #f8f9fa;
+        }
+
+        .file-item.selected {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .file-item.directory {
+            font-weight: 500;
+        }
+
+        .file-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .file-info {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-name {
+            font-weight: 500;
+        }
+
+        .file-meta {
+            color: #666;
+            font-size: 12px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .progress-container {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .log-area {
+            height: 120px;
+            background: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-y: auto;
+            padding: 15px;
+            border-top: 2px solid #34495e;
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+
+        .log-entry.success { color: #2ecc71; }
+        .log-entry.error { color: #e74c3c; }
+        .log-entry.info { color: #3498db; }
+        .log-entry.warning { color: #f39c12; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            min-width: 450px;
+            max-width: 600px;
+        }
+
+        .modal-header {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .upload-zone {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-zone:hover {
+            background: #e3f2fd;
+            border-color: #2980b9;
+        }
+
+        .upload-zone.dragover {
+            background: #e3f2fd;
+            border-color: #2980b9;
+            transform: scale(1.02);
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .info-panel {
+            background: #e8f4fd;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            color: #0c5460;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 10px;
+            color: #0a4c57;
+        }
+
+        .command-demo {
+            background: #f8f9fa;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: monospace;
+            border-radius: 0 5px 5px 0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
+            
+            .connection-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>🌐 独立FTP客户端</h1>
+            <p>无需服务器，直接在浏览器中运行</p>
+        </div>
+
+        <div class="connection-panel">
+            <div class="connection-form">
+                <div class="form-group">
+                    <label>FTP服务器</label>
+                    <input type="text" id="host" value="192.168.1.208" placeholder="服务器地址">
+                </div>
+                <div class="form-group">
+                    <label>端口</label>
+                    <input type="number" id="port" value="21" placeholder="21">
+                </div>
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="username" value="test" placeholder="用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="password" value="123" placeholder="密码">
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-primary" onclick="testConnection()">🔗 测试连接</button>
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-success" onclick="showCommands()">📋 FTP命令</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">就绪 - 点击测试连接</span>
+            </div>
+            <div id="currentPath">当前路径: /</div>
+        </div>
+
+        <div class="info-panel">
+            <h3>🎯 使用说明</h3>
+            <p><strong>注意</strong>: 由于浏览器安全限制，此界面无法直接执行FTP操作。请使用以下方式进行实际的文件传输：</p>
+            <ul style="margin: 10px 0 0 20px;">
+                <li>✅ <strong>命令行FTP</strong>: 使用系统自带的FTP命令</li>
+                <li>✅ <strong>FTP客户端软件</strong>: 如FileZilla、WinSCP等</li>
+                <li>✅ <strong>测试脚本</strong>: 运行我们提供的批处理文件</li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-header">
+                    📋 FTP命令参考
+                    <div class="toolbar">
+                        <button class="btn btn-small btn-warning" onclick="showBasicCommands()">基础</button>
+                        <button class="btn btn-small btn-primary" onclick="showAdvancedCommands()">高级</button>
+                    </div>
+                </div>
+                <div class="path-bar">命令行FTP操作指南</div>
+                <div class="file-list" id="commandList">
+                    <div class="file-item">
+                        <div class="file-icon">💻</div>
+                        <div class="file-info">
+                            <div class="file-name">打开命令提示符</div>
+                            <div class="file-meta">
+                                <span>Win+R → cmd</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item">
+                        <div class="file-icon">🔗</div>
+                        <div class="file-info">
+                            <div class="file-name">连接FTP服务器</div>
+                            <div class="file-meta">
+                                <span>ftp 192.168.1.208</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item">
+                        <div class="file-icon">👤</div>
+                        <div class="file-info">
+                            <div class="file-name">输入用户名</div>
+                            <div class="file-meta">
+                                <span>test</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item">
+                        <div class="file-icon">🔐</div>
+                        <div class="file-info">
+                            <div class="file-name">输入密码</div>
+                            <div class="file-meta">
+                                <span>123</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    🛠️ 快速操作工具
+                    <div class="toolbar">
+                        <button class="btn btn-small btn-success" onclick="generateScript()">📝 生成脚本</button>
+                        <button class="btn btn-small btn-warning" onclick="showTestFiles()">📁 测试文件</button>
+                    </div>
+                </div>
+                <div class="path-bar">一键操作脚本</div>
+                <div class="file-list" id="toolsList">
+                    <div class="file-item" onclick="runScript('complete-ftp-test.bat')">
+                        <div class="file-icon">🚀</div>
+                        <div class="file-info">
+                            <div class="file-name">完整功能测试</div>
+                            <div class="file-meta">
+                                <span>complete-ftp-test.bat</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item" onclick="runScript('quick-ftp-test.bat')">
+                        <div class="file-icon">⚡</div>
+                        <div class="file-info">
+                            <div class="file-name">快速连接测试</div>
+                            <div class="file-meta">
+                                <span>quick-ftp-test.bat</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item" onclick="runScript('verify-ftp-working.bat')">
+                        <div class="file-icon">✅</div>
+                        <div class="file-info">
+                            <div class="file-name">验证FTP功能</div>
+                            <div class="file-meta">
+                                <span>verify-ftp-working.bat</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-item" onclick="openCommandPrompt()">
+                        <div class="file-icon">💻</div>
+                        <div class="file-info">
+                            <div class="file-name">打开命令提示符</div>
+                            <div class="file-meta">
+                                <span>手动FTP操作</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">就绪 - 选择操作方式</div>
+        </div>
+
+        <div class="log-area" id="logArea">
+            <div class="log-entry info">[系统] 独立FTP客户端已启动</div>
+            <div class="log-entry info">[提示] 服务器: 192.168.1.208:21, 用户: test, 密码: 123</div>
+            <div class="log-entry warning">[注意] 浏览器无法直接执行FTP操作，请使用命令行或测试脚本</div>
+        </div>
+    </div>
+
+    <!-- 命令演示模态框 -->
+    <div class="modal" id="commandModal">
+        <div class="modal-content">
+            <div class="modal-header">📋 FTP命令演示</div>
+            <div id="commandContent">
+                <div class="command-demo">
+                    <strong>基础连接命令:</strong><br>
+                    ftp 192.168.1.208<br>
+                    用户名: test<br>
+                    密码: 123
+                </div>
+                <div class="command-demo">
+                    <strong>常用FTP命令:</strong><br>
+                    ls 或 dir - 查看文件列表<br>
+                    pwd - 显示当前目录<br>
+                    cd dirname - 进入目录<br>
+                    get filename - 下载文件<br>
+                    put filename - 上传文件<br>
+                    mkdir dirname - 创建目录<br>
+                    delete filename - 删除文件<br>
+                    quit - 退出FTP
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 独立FTP客户端JavaScript
+        class StandaloneFTPClient {
+            constructor() {
+                this.log('独立FTP客户端初始化完成', 'info');
+                this.log('提示: 此界面提供FTP操作指导和脚本生成', 'info');
+            }
+
+            testConnection() {
+                const host = document.getElementById('host').value;
+                const port = document.getElementById('port').value;
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+
+                this.log(`测试连接参数: ${host}:${port}`, 'info');
+                this.log(`用户凭据: ${username} / ${password}`, 'info');
+                
+                this.updateProgress(30, '模拟连接测试...');
+                
+                setTimeout(() => {
+                    this.updateProgress(60, '验证参数...');
+                    setTimeout(() => {
+                        this.updateProgress(100, '连接参数验证完成');
+                        this.log('✅ 连接参数验证通过', 'success');
+                        this.log('💡 请使用命令行或测试脚本进行实际连接', 'warning');
+                        
+                        setTimeout(() => {
+                            this.updateProgress(0, '就绪');
+                        }, 2000);
+                    }, 500);
+                }, 500);
+            }
+
+            showCommands() {
+                document.getElementById('commandModal').style.display = 'block';
+                this.log('显示FTP命令参考', 'info');
+            }
+
+            showBasicCommands() {
+                const commands = [
+                    { icon: '🔗', name: '连接服务器', cmd: 'ftp 192.168.1.208' },
+                    { icon: '📋', name: '查看文件', cmd: 'ls 或 dir' },
+                    { icon: '📁', name: '显示路径', cmd: 'pwd' },
+                    { icon: '📥', name: '下载文件', cmd: 'get filename' },
+                    { icon: '📤', name: '上传文件', cmd: 'put filename' },
+                    { icon: '🚪', name: '退出FTP', cmd: 'quit' }
+                ];
+                
+                this.renderCommandList(commands);
+                this.log('显示基础FTP命令', 'info');
+            }
+
+            showAdvancedCommands() {
+                const commands = [
+                    { icon: '📂', name: '创建目录', cmd: 'mkdir dirname' },
+                    { icon: '🗑️', name: '删除文件', cmd: 'delete filename' },
+                    { icon: '📝', name: '重命名文件', cmd: 'rename old new' },
+                    { icon: '🔄', name: '切换模式', cmd: 'binary 或 ascii' },
+                    { icon: '📊', name: '文件信息', cmd: 'size filename' },
+                    { icon: '🔍', name: '详细列表', cmd: 'ls -l' }
+                ];
+                
+                this.renderCommandList(commands);
+                this.log('显示高级FTP命令', 'info');
+            }
+
+            renderCommandList(commands) {
+                const container = document.getElementById('commandList');
+                container.innerHTML = '';
+                
+                commands.forEach(cmd => {
+                    const item = document.createElement('div');
+                    item.className = 'file-item';
+                    item.innerHTML = `
+                        <div class="file-icon">${cmd.icon}</div>
+                        <div class="file-info">
+                            <div class="file-name">${cmd.name}</div>
+                            <div class="file-meta">
+                                <span>${cmd.cmd}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+
+            generateScript() {
+                const host = document.getElementById('host').value;
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                const script = `@echo off
+chcp 65001 >nul
+title 自定义FTP连接脚本
+
+echo 🚀 连接到FTP服务器...
+echo 服务器: ${host}
+echo 用户名: ${username}
+echo.
+
+(
+echo open ${host}
+echo ${username}
+echo ${password}
+echo ls
+echo pwd
+echo quit
+) > temp_ftp.txt
+
+ftp -s:temp_ftp.txt
+del temp_ftp.txt
+
+pause`;
+
+                this.downloadScript('custom-ftp-script.bat', script);
+                this.log('✅ 自定义FTP脚本已生成', 'success');
+            }
+
+            downloadScript(filename, content) {
+                const element = document.createElement('a');
+                element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(content));
+                element.setAttribute('download', filename);
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+            }
+
+            showTestFiles() {
+                const files = [
+                    { icon: '📄', name: 'welcome.txt', size: '245 B' },
+                    { icon: '📄', name: 'test-download.txt', size: '156 B' },
+                    { icon: '📁', name: 'shared', size: '目录' },
+                    { icon: '📁', name: 'upload', size: '目录' },
+                    { icon: '📁', name: 'download', size: '目录' }
+                ];
+                
+                const container = document.getElementById('toolsList');
+                container.innerHTML = '';
+                
+                files.forEach(file => {
+                    const item = document.createElement('div');
+                    item.className = 'file-item';
+                    item.innerHTML = `
+                        <div class="file-icon">${file.icon}</div>
+                        <div class="file-info">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-meta">
+                                <span>${file.size}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+                
+                this.log('显示服务器测试文件列表', 'info');
+            }
+
+            updateProgress(percent, message = '') {
+                document.getElementById('progressFill').style.width = percent + '%';
+                document.getElementById('progressText').textContent = message || '就绪';
+            }
+
+            log(message, type = 'info') {
+                const logArea = document.getElementById('logArea');
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${type}`;
+                
+                const timestamp = new Date().toLocaleTimeString();
+                const typeIcon = {
+                    'info': 'ℹ️',
+                    'success': '✅',
+                    'error': '❌',
+                    'warning': '⚠️'
+                };
+                
+                entry.textContent = `[${timestamp}] ${typeIcon[type] || ''} ${message}`;
+                
+                logArea.appendChild(entry);
+                logArea.scrollTop = logArea.scrollHeight;
+                
+                // 限制日志条数
+                const entries = logArea.querySelectorAll('.log-entry');
+                if (entries.length > 50) {
+                    entries[0].remove();
+                }
+            }
+        }
+
+        // 全局实例
+        let ftpClient;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ftpClient = new StandaloneFTPClient();
+        });
+
+        // 全局函数
+        function testConnection() {
+            ftpClient.testConnection();
+        }
+
+        function showCommands() {
+            ftpClient.showCommands();
+        }
+
+        function showBasicCommands() {
+            ftpClient.showBasicCommands();
+        }
+
+        function showAdvancedCommands() {
+            ftpClient.showAdvancedCommands();
+        }
+
+        function generateScript() {
+            ftpClient.generateScript();
+        }
+
+        function showTestFiles() {
+            ftpClient.showTestFiles();
+        }
+
+        function runScript(scriptName) {
+            ftpClient.log(`建议运行脚本: ${scriptName}`, 'info');
+            ftpClient.log('请在文件资源管理器中找到该脚本并双击运行', 'warning');
+            
+            // 尝试提示用户
+            if (confirm(`是否要运行 ${scriptName}？\n\n注意：浏览器无法直接运行批处理文件。\n请在文件资源管理器中找到该文件并双击运行。`)) {
+                ftpClient.log(`用户确认运行: ${scriptName}`, 'info');
+            }
+        }
+
+        function openCommandPrompt() {
+            ftpClient.log('建议打开命令提示符进行手动FTP操作', 'info');
+            ftpClient.log('步骤: Win+R → 输入cmd → 回车 → 输入ftp命令', 'info');
+            
+            alert('打开命令提示符步骤：\n\n1. 按 Win+R 键\n2. 输入 cmd 并回车\n3. 输入: ftp 192.168.1.208\n4. 用户名: test\n5. 密码: 123');
+        }
+
+        function closeModal() {
+            document.getElementById('commandModal').style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('commandModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

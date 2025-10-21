@@ -1,0 +1,419 @@
+/* 教师控制台样式 */
+.teacher-console {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.console-header {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 15px 30px;
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.console-title {
+    color: #2c3e50;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.console-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.status-indicator {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-online {
+    background: #e8f5e8;
+    color: #27ae60;
+}
+
+.status-offline {
+    background: #ffeaea;
+    color: #e74c3c;
+}
+
+.console-main {
+    display: flex;
+    flex: 1;
+    gap: 20px;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.grid-panel {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+}
+
+.grid-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #ecf0f1;
+}
+
+.grid-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.grid-stats {
+    display: flex;
+    gap: 15px;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 8px 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    min-width: 80px;
+}
+
+.stat-number {
+    font-size: 20px;
+    font-weight: bold;
+    color: #2c3e50;
+    display: block;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 2px;
+}
+
+.classroom-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 10px;
+    flex: 1;
+    min-height: 400px;
+}
+
+.grid-cell {
+    background: #ecf0f1;
+    border: 2px solid #bdc3c7;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    min-height: 60px;
+    padding: 5px;
+}
+
+.grid-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.grid-cell.online {
+    background: linear-gradient(135deg, #a8e6cf, #88d8a3);
+    border-color: #27ae60;
+    color: #1e8449;
+}
+
+.grid-cell.offline {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+    color: #6c757d;
+}
+
+.grid-cell.busy {
+    background: linear-gradient(135deg, #ffd93d, #ff6b6b);
+    border-color: #f39c12;
+    color: #d35400;
+}
+
+.grid-cell.transferring {
+    background: linear-gradient(135deg, #74b9ff, #0984e3);
+    border-color: #3498db;
+    color: #2980b9;
+}
+
+.grid-cell.selected {
+    border-color: #e74c3c;
+    border-width: 3px;
+    box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+}
+
+.grid-cell.teacher-position {
+    background: linear-gradient(135deg, #fd79a8, #fdcb6e);
+    border-color: #e84393;
+    color: #2d3436;
+}
+
+.client-name {
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 2px;
+    word-break: break-all;
+}
+
+.client-ip {
+    font-size: 9px;
+    opacity: 0.8;
+}
+
+.client-status-icon {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.status-icon.online {
+    background: #27ae60;
+}
+
+.status-icon.offline {
+    background: #95a5a6;
+}
+
+.status-icon.busy {
+    background: #f39c12;
+}
+
+.status-icon.transferring {
+    background: #3498db;
+}
+
+.control-panel {
+    width: 300px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.control-section {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.control-section h3 {
+    margin: 0 0 15px 0;
+    color: #2c3e50;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.control-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.control-btn {
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #3498db;
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.control-btn:hover {
+    background: #2980b9;
+    transform: translateY(-1px);
+}
+
+.control-btn:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.control-btn.danger {
+    background: #e74c3c;
+}
+
+.control-btn.danger:hover {
+    background: #c0392b;
+}
+
+.control-btn.success {
+    background: #27ae60;
+}
+
+.control-btn.success:hover {
+    background: #229954;
+}
+
+.control-btn.warning {
+    background: #f39c12;
+}
+
+.control-btn.warning:hover {
+    background: #e67e22;
+}
+
+.message-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.message-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 80px;
+}
+
+.send-btn {
+    padding: 10px 20px;
+    background: #27ae60;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.send-btn:hover {
+    background: #229954;
+}
+
+.file-transfer-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.file-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.transfer-btn {
+    padding: 10px 20px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.transfer-btn:hover {
+    background: #2980b9;
+}
+
+.selection-info {
+    background: #e8f4fd;
+    border: 1px solid #3498db;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    color: #2c3e50;
+}
+
+.selection-count {
+    font-weight: bold;
+    color: #3498db;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+    .console-main {
+        flex-direction: column;
+    }
+    
+    .control-panel {
+        width: 100%;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .classroom-grid {
+        grid-template-columns: repeat(6, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .console-header {
+        padding: 10px 15px;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .console-title {
+        font-size: 20px;
+    }
+    
+    .console-main {
+        padding: 10px;
+    }
+    
+    .classroom-grid {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(12, 1fr);
+        gap: 5px;
+    }
+    
+    .grid-cell {
+        min-height: 50px;
+    }
+    
+    .client-name {
+        font-size: 10px;
+    }
+    
+    .client-ip {
+        font-size: 8px;
+    }
+}
